@@ -8,6 +8,7 @@ from flask import Flask, Response, abort, flash, redirect, render_template, requ
 from flask_wtf.csrf import CSRFError, CSRFProtect
 from pymysql.err import IntegrityError
 
+from auth import auth, create_admin
 from bookings import (
     BOOKING_DETAILS, STATUSES, available_rooms, change_status, create_booking,
     hotel_today, rooms_today, stay_dates,
@@ -21,12 +22,18 @@ load_dotenv(Path(__file__).with_name(".env"))
 app = Flask(__name__)
 app.config.update(
     SECRET_KEY=os.environ.get("SECRET_KEY") or token_hex(32),
+    SESSION_COOKIE_NAME="hotelhub_session",
     SESSION_COOKIE_SAMESITE="Lax",
+    PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
+    SESSION_REFRESH_EACH_REQUEST=False,
+    MAX_CONTENT_LENGTH=16 * 1024,
     TRUSTED_HOSTS=["localhost", "127.0.0.1", "[::1]"],
 )
+app.register_blueprint(auth)
 CSRFProtect(app)
 app.teardown_appcontext(close_db)
 app.cli.command("seed")(seed_demo)
+app.cli.command("create-admin")(create_admin)
 
 ROOM_TYPES = ("Standard", "Deluxe", "Suite")
 ROOM_STATES = {"free": "Còn trống", "reserved": "Đã giữ", "occupied": "Đang ở"}
@@ -55,7 +62,11 @@ def missing_page(_error):
 
 @app.errorhandler(CSRFError)
 def expired_form(_error):
-    return render_template("error.html", message="Phiên biểu mẫu đã hết hạn. Hãy mở lại trang và thử lại."), 400
+    message = "Phiên biểu mẫu đã hết hạn. Hãy mở lại trang và thử lại."
+    if request.endpoint == "auth.login":
+        flash(message, "error")
+        return render_template("login.html", username=""), 400
+    return render_template("error.html", message=message), 400
 
 
 @app.get("/")

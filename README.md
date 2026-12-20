@@ -2,6 +2,7 @@
 
 Website quản lý đặt phòng khách sạn dành cho lễ tân, chạy trên máy cá nhân để demo đồ án. Flask xử lý yêu cầu, Jinja2 render HTML và MySQL 8.4 lưu dữ liệu trong Docker.
 
+- **Đăng nhập** dùng tài khoản lễ tân để truy cập các trang quản lý.
 - **Tổng quan** hiển thị tình trạng phòng, lượt nhận và lượt trả trong ngày.
 - **Phòng và khách hàng** cho phép thêm, sửa phòng và hồ sơ khách. Có thể tìm khách bằng tên hoặc số điện thoại.
 - **Đặt phòng** tìm phòng trống theo ngày, tạo đơn, nhận phòng, trả phòng và hủy đơn.
@@ -17,21 +18,25 @@ docker compose up -d --wait
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m flask --app app seed
+.\.venv\Scripts\python.exe -m flask --app app create-admin admin
 .\.venv\Scripts\python.exe -m flask --app app run
 ```
 
-Mở địa chỉ `http://127.0.0.1:5000`. Trên macOS hoặc Linux, dùng `cp .env.example .env`, `python3 -m venv .venv` và `.venv/bin/python` cho các lệnh tương ứng.
+Lệnh `create-admin admin` hỏi mật khẩu riêng từ 12 đến 128 ký tự. Mở `http://127.0.0.1:5000` và đăng nhập bằng tên `admin` và mật khẩu vừa nhập. Trên macOS hoặc Linux, dùng `cp .env.example .env`, `python3 -m venv .venv` và `.venv/bin/python` cho các lệnh tương ứng.
 
 Lệnh `seed` là tùy chọn cho lần chạy đầu và thêm 8 phòng, 8 khách, 20 đơn theo ngày hiện tại. Lần sau, chạy lại `docker compose up -d --wait` và lệnh Flask `run`.
 
-MySQL nghe tại `127.0.0.1:3307` và dùng volume `hotelhub-v12_mysql-data`. Docker chạy `schema.sql` khi khởi tạo volume lần đầu. Lệnh `docker compose down` dừng MySQL và giữ dữ liệu trong volume. v1.2 dùng cơ sở dữ liệu mới và chạy riêng với HotelHub gốc. Tài khoản MySQL trong `.env.example` dành cho demo cục bộ. Website chạy tại localhost và mở thẳng trang quản lý.
+Nếu đã có dữ liệu v1.2, chạy `create-admin admin` một lần để thêm bảng tài khoản vào MySQL hiện tại và tạo tài khoản lễ tân. Có thể chọn tên khác thay cho `admin`. Hãy khởi động lại Flask nếu ứng dụng đang chạy từ bản cũ.
+
+MySQL nghe tại `127.0.0.1:3307` và dùng volume `hotelhub-v12_mysql-data`. Docker chạy `schema.sql` và `auth.sql` khi khởi tạo volume lần đầu. Lệnh `docker compose down` dừng MySQL và giữ dữ liệu trong volume. v1.2 dùng cơ sở dữ liệu riêng với HotelHub gốc. Tài khoản MySQL trong `.env.example` dành cho demo cục bộ.
 
 ## Dùng để thi vấn đáp
 
 | Tệp | Phần cần giải thích |
 | --- | --- |
 | `app.py` | Flask nhận GET để mở trang, POST để lưu biểu mẫu, đọc MySQL và gửi dữ liệu vào Jinja2. |
-| `db.py`, `schema.sql` | Kết nối MySQL và mô hình ba bảng `rooms`, `guests`, `bookings`. |
+| `db.py`, `schema.sql` | Kết nối MySQL và mô hình nghiệp vụ gồm `rooms`, `guests`, `bookings`. |
+| `auth.py`, `auth.sql` | Tạo tài khoản, lưu mã băm mật khẩu và dùng session Flask để xác nhận đăng nhập. |
 | `bookings.py` | Tính ngày bằng Python, kiểm tra trùng lịch, khóa phòng và cập nhật trạng thái đơn. |
 | `reports.py` | Pandas gom các đêm phòng theo ngày và loại phòng. NumPy tính tỷ lệ đặt phòng, kể cả khi có 0 phòng. Matplotlib tạo biểu đồ PNG phía máy chủ. |
 | `templates/`, `static/` | Jinja2 tái sử dụng bố cục, biểu tượng và trạng thái. CSS điều chỉnh bố cục theo màn hình. |
@@ -49,7 +54,7 @@ Mỗi đơn đóng góp một dòng cho mỗi đêm nằm trong khoảng báo c�
 
 ### Kịch bản demo
 
-1. Mở Tổng quan và xem khách sắp đến.
+1. Đăng nhập, mở Tổng quan và xem khách sắp đến.
 2. Tạo đơn từ hôm nay đến ngày mai cho một phòng còn trống. Tìm lại cùng khoảng ngày để thấy phòng vừa đặt đã rời danh sách phòng trống.
 3. Nhận phòng cho đơn mới. Dùng đơn mẫu phòng 101 để demo trả phòng đến hạn.
 4. Mở Báo cáo, đổi khoảng ngày và tải CSV. Mở `reports.py` để chỉ ra các bước xử lý Pandas, NumPy và Matplotlib.
