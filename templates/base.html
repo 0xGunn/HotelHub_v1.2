@@ -1,0 +1,51 @@
+{% from 'components.html' import icon %}
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page_title }} · HotelHub</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <a class="skip-link" href="#main">Đến nội dung chính</a>
+    <div class="shell">
+        <aside class="sidebar">
+            <a class="brand" href="{{ url_for('dashboard') }}">
+                <span class="brand-mark">{{ icon('hotel') }}</span>
+                <span><strong>HotelHub</strong><small>Quản lý khách sạn</small></span>
+            </a>
+            <nav class="nav" aria-label="Điều hướng chính">
+                {% for key, endpoint, label, glyph in [
+                    ('dashboard', 'dashboard', 'Tổng quan', 'grid'),
+                    ('bookings', 'booking_list', 'Đặt phòng', 'calendar'),
+                    ('rooms', 'room_list', 'Phòng', 'bed'),
+                    ('guests', 'guest_list', 'Khách hàng', 'users'),
+                    ('reports', 'report_view', 'Báo cáo', 'chart')
+                ] %}
+                    <a href="{{ url_for(endpoint) }}" {% if active == key %}class="selected" aria-current="page"{% endif %}>{{ icon(glyph) }}<span>{{ label }}</span></a>
+                {% endfor %}
+            </nav>
+            <div class="sidebar-note">{{ icon('clock') }} <span>Giờ Việt Nam · UTC+7</span></div>
+        </aside>
+
+        <main id="main" class="main" tabindex="-1">
+            <header class="page-heading">
+                <div>
+                    <h1>{{ page_title }}</h1>
+                    {% if page_description %}<p>{{ page_description }}</p>{% endif %}
+                </div>
+                {% block actions %}{% endblock %}
+            </header>
+
+            {% for category, message in get_flashed_messages(with_categories=true) %}
+                <div class="notice {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">
+                    {{ icon('info' if category == 'error' else 'check') }}<span>{{ message }}</span>
+                </div>
+            {% endfor %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</body>
+</html>

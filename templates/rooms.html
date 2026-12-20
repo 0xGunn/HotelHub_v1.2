@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon, status_badge, empty %}
+{% set page_title = 'Phòng' %}
+{% set page_description = 'Danh mục phòng, giá mỗi đêm và tình trạng hôm nay.' %}
+{% set active = 'rooms' %}
+
+{% block actions %}<a class="button primary" href="{{ url_for('room_form') }}">{{ icon('plus') }} Thêm phòng</a>{% endblock %}
+
+{% block content %}
+    {% if rooms %}
+        <div class="room-grid">
+            {% for room in rooms %}
+                <article class="card room-card">
+                    <div class="room-top"><span class="metric-icon green">{{ icon('bed') }}</span>{{ status_badge(room.state, room_states[room.state]) }}</div>
+                    <h2>Phòng {{ room.number }}</h2>
+                    <p>{{ room.room_type }}</p>
+                    <div class="room-bottom"><span><strong>{{ room.nightly_rate | vnd }}</strong> / đêm</span>
+                        <a class="button quiet small" href="{{ url_for('room_form', room_id=room.id) }}" aria-label="Sửa phòng {{ room.number }}">{{ icon('edit') }} Sửa</a>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card">{{ empty('Thêm phòng đầu tiên để bắt đầu nhận đặt phòng.', 'bed') }}</div>
+    {% endif %}
+{% endblock %}

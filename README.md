@@ -1,0 +1,55 @@
+# HotelHub v1.2
+
+Website quản lý đặt phòng khách sạn dành cho lễ tân, chạy trên máy cá nhân để demo đồ án. Flask xử lý yêu cầu, Jinja2 render HTML và MySQL 8.4 lưu dữ liệu trong Docker.
+
+- **Tổng quan** hiển thị tình trạng phòng, lượt nhận và lượt trả trong ngày.
+- **Phòng và khách hàng** cho phép thêm, sửa phòng và hồ sơ khách. Có thể tìm khách bằng tên hoặc số điện thoại.
+- **Đặt phòng** tìm phòng trống theo ngày, tạo đơn, nhận phòng, trả phòng và hủy đơn.
+- **Báo cáo** thống kê theo khoảng ngày, hiển thị hai biểu đồ Matplotlib và xuất CSV.
+
+## Chạy trên Windows
+
+Cần Python 3.12 và Docker Desktop đang chạy. Mở PowerShell tại thư mục dự án.
+
+```powershell
+Copy-Item .env.example .env
+docker compose up -d --wait
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m flask --app app seed
+.\.venv\Scripts\python.exe -m flask --app app run
+```
+
+Mở địa chỉ `http://127.0.0.1:5000`. Trên macOS hoặc Linux, dùng `cp .env.example .env`, `python3 -m venv .venv` và `.venv/bin/python` cho các lệnh tương ứng.
+
+Lệnh `seed` là tùy chọn cho lần chạy đầu và thêm 8 phòng, 8 khách, 20 đơn theo ngày hiện tại. Lần sau, chạy lại `docker compose up -d --wait` và lệnh Flask `run`.
+
+MySQL nghe tại `127.0.0.1:3307` và dùng volume `hotelhub-v12_mysql-data`. Docker chạy `schema.sql` khi khởi tạo volume lần đầu. Lệnh `docker compose down` dừng MySQL và giữ dữ liệu trong volume. v1.2 dùng cơ sở dữ liệu mới và chạy riêng với HotelHub gốc. Tài khoản MySQL trong `.env.example` dành cho demo cục bộ. Website chạy tại localhost và mở thẳng trang quản lý.
+
+## Dùng để thi vấn đáp
+
+| Tệp | Phần cần giải thích |
+| --- | --- |
+| `app.py` | Flask nhận GET để mở trang, POST để lưu biểu mẫu, đọc MySQL và gửi dữ liệu vào Jinja2. |
+| `db.py`, `schema.sql` | Kết nối MySQL và mô hình ba bảng `rooms`, `guests`, `bookings`. |
+| `bookings.py` | Tính ngày bằng Python, kiểm tra trùng lịch, khóa phòng và cập nhật trạng thái đơn. |
+| `reports.py` | Pandas gom các đêm phòng theo ngày và loại phòng. NumPy tính tỷ lệ đặt phòng, kể cả khi có 0 phòng. Matplotlib tạo biểu đồ PNG phía máy chủ. |
+| `templates/`, `static/` | Jinja2 tái sử dụng bố cục, biểu tượng và trạng thái. CSS điều chỉnh bố cục theo màn hình. |
+
+### Quy tắc đặt phòng
+
+- Đơn mới có trạng thái **Đã đặt** và giữ phòng ngay. Luồng thông thường là **Đã đặt → Đang ở → Đã trả phòng**. Đơn **Đã đặt** cũng có thể chuyển sang **Đã hủy** để giải phóng lịch.
+- Ngày trả phòng là mốc kết thúc kỳ lưu trú. Một đơn trả ngày 22 và một đơn nhận ngày 22 có thể dùng cùng phòng. Hai kỳ trùng nhau nếu `ngay_nhan_cu < ngay_tra_moi` và `ngay_tra_cu > ngay_nhan_moi`.
+- Khi tạo đơn, MySQL khóa hàng phòng bằng `FOR UPDATE`. Yêu cầu tiếp theo cho cùng phòng đợi giao dịch trước hoàn tất rồi kiểm tra lại lịch. Giá mỗi đêm được lưu vào đơn tại thời điểm đặt.
+- Nhận phòng trong kỳ lưu trú đã đặt. Trả sớm cập nhật ngày trả và giải phóng các đêm còn lại, với tối thiểu một đêm.
+
+### Cách đọc báo cáo
+
+Mỗi đơn đóng góp một dòng cho mỗi đêm nằm trong khoảng báo cáo. Đơn đã hủy được bỏ qua. Tỷ lệ mỗi ngày bằng số đêm phòng đã đặt chia cho số phòng hiện có. Giá trị đặt phòng cộng giá từng đêm theo đơn và có thể bao gồm lịch đặt tương lai. File CSV chứa ngày, số đêm, giá trị tính bằng VNĐ và tỷ lệ tính theo phần trăm.
+
+### Kịch bản demo
+
+1. Mở Tổng quan và xem khách sắp đến.
+2. Tạo đơn từ hôm nay đến ngày mai cho một phòng còn trống. Tìm lại cùng khoảng ngày để thấy phòng vừa đặt đã rời danh sách phòng trống.
+3. Nhận phòng cho đơn mới. Dùng đơn mẫu phòng 101 để demo trả phòng đến hạn.
+4. Mở Báo cáo, đổi khoảng ngày và tải CSV. Mở `reports.py` để chỉ ra các bước xử lý Pandas, NumPy và Matplotlib.

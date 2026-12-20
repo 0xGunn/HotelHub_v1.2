@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon, csrf, empty %}
+{% set page_title = 'Đặt phòng mới' %}
+{% set active = 'bookings' %}
+
+{% block content %}
+    <div class="form-stack">
+        <section class="card form-card">
+            <h2>Chọn ngày lưu trú</h2>
+            <form method="get" class="filter-dates">
+                <label>Ngày nhận<input type="date" name="check_in" min="{{ today }}" value="{{ data.get('check_in', '') }}" required></label>
+                <label>Ngày trả<input type="date" name="check_out" min="{{ today }}" value="{{ data.get('check_out', '') }}" required></label>
+                <button class="button quiet">{{ icon('search') }} Tìm phòng trống</button>
+            </form>
+        </section>
+
+        {% if stay %}
+            <section class="card form-card">
+                {% if rooms and guests %}
+                    <h2>Thông tin đặt phòng</h2>
+                    <p class="muted">{{ stay[0] | day }} → {{ stay[1] | day }}</p>
+                    <form method="post">
+                        {{ csrf() }}
+                        <input type="hidden" name="check_in" value="{{ stay[0] }}">
+                        <input type="hidden" name="check_out" value="{{ stay[1] }}">
+                        <div class="fields">
+                            <label>Khách hàng<select name="guest_id" required>
+                                <option value="">Chọn khách hàng</option>
+                                {% for guest in guests %}<option value="{{ guest.id }}" {% if saved_guest == guest.id %}selected{% endif %}>{{ guest.name }} · {{ guest.phone }}</option>{% endfor %}
+                            </select></label>
+                            <label>Phòng trống<select name="room_id" required>
+                                <option value="">Chọn phòng</option>
+                                {% for room in rooms %}<option value="{{ room.id }}" {% if saved_room == room.id %}selected{% endif %}>{{ room.number }} · {{ room.room_type }} · {{ room.nightly_rate | vnd }}/đêm</option>{% endfor %}
+                            </select></label>
+                        </div>
+                        <div class="form-actions"><a class="button quiet" href="{{ url_for('booking_list') }}">{{ icon('back') }} Quay lại</a><button class="button primary">{{ icon('check') }} Xác nhận đặt phòng</button></div>
+                    </form>
+                {% elif not guests %}
+                    {{ empty('Cần có hồ sơ khách hàng để tạo đơn đặt phòng.', 'users') }}
+                    <a class="button primary" href="{{ url_for('guest_form') }}">{{ icon('plus') }} Thêm khách</a>
+                {% else %}
+                    {{ empty('Không còn phòng trống trong khoảng ngày đã chọn.', 'bed') }}
+                {% endif %}
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}

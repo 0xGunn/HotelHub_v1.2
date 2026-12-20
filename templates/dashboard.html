@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon, metric, empty %}
+{% set page_title = 'Tổng quan' %}
+{% set active = 'dashboard' %}
+
+{% block actions %}
+    <a class="button primary" href="{{ url_for('booking_form') }}">{{ icon('plus') }} Đặt phòng mới</a>
+{% endblock %}
+
+{% block content %}
+    <section class="hero">
+        <div class="hero-date">{{ icon('calendar') }} {{ today | day }}</div>
+        <h2>Hoạt động hôm nay</h2>
+        <a href="{{ url_for('booking_list') }}">Xem lịch đặt phòng {{ icon('arrow') }}</a>
+    </section>
+
+    <div class="metric-grid">
+        {{ metric('Tổng số phòng', room_count, 'hotel') }}
+        {{ metric('Còn trống', counts.free, 'bed', 'mint') }}
+        {{ metric('Chờ nhận phòng', arrivals, 'enter', 'amber') }}
+        {{ metric('Đến hạn trả phòng', departures, 'leave', 'blue') }}
+    </div>
+
+    <div class="dashboard-grid">
+        <section class="card">
+            <div class="section-heading">
+                <div><h2>Khách sắp đến</h2><p>Các đơn đã đặt và đang chờ nhận phòng</p></div>
+                <a class="text-link" href="{{ url_for('booking_list', status='confirmed') }}">Xem tất cả {{ icon('arrow') }}</a>
+            </div>
+            {% if upcoming %}
+                <div class="table-wrap"><table>
+                    <thead><tr><th>Khách hàng</th><th>Phòng</th><th>Ngày nhận</th></tr></thead>
+                    <tbody>
+                    {% for booking in upcoming %}
+                        <tr><td><strong>{{ booking.guest_name }}</strong><small>{{ booking.id | code }}</small></td>
+                            <td>{{ booking.number }}</td><td>{{ booking.check_in | day }}</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table></div>
+            {% else %}
+                {{ empty('Chưa có khách sắp đến.', 'calendar') }}
+            {% endif %}
+        </section>
+
+        <section class="card">
+            <div class="section-heading"><div><h2>Tình trạng phòng</h2><p>Theo lịch và trạng thái nhận phòng hôm nay</p></div></div>
+            <div class="room-summary">
+                {% if room_count %}
+                    <div class="room-meter" aria-hidden="true">
+                        {% for state, count in counts.items() if count %}<span class="{{ state }}" style="flex-grow: {{ count }}"></span>{% endfor %}
+                    </div>
+                {% endif %}
+                {% for state, label in room_states.items() %}
+                    <div class="room-summary-row"><span><i class="dot {{ state }}"></i>{{ label }}</span><strong>{{ counts[state] }}</strong></div>
+                {% endfor %}
+                <a class="text-link" href="{{ url_for('room_list') }}">Xem danh sách phòng {{ icon('arrow') }}</a>
+            </div>
+        </section>
+    </div>
+{% endblock %}

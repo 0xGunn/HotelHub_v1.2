@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon, metric %}
+{% set page_title = 'Báo cáo' %}
+{% set page_description = 'Thống kê đêm phòng và giá trị đặt phòng theo khoảng ngày.' %}
+{% set active = 'reports' %}
+
+{% block actions %}<a class="button quiet" href="{{ url_for('report_csv', start=start, end=end) }}">{{ icon('download') }} Tải CSV</a>{% endblock %}
+
+{% block content %}
+    <form method="get" class="card toolbar report-filter">
+        <label>Từ ngày<input type="date" name="start" required value="{{ start }}"></label>
+        <label>Đến ngày<input type="date" name="end" required value="{{ end }}"></label>
+        <button class="button primary">{{ icon('chart') }} Xem báo cáo</button>
+    </form>
+    <div class="metric-grid report-metrics">
+        {{ metric('Đêm phòng đã đặt', nights, 'bed') }}
+        {{ metric('Tỷ lệ đặt phòng trung bình', ('%.1f' | format(occupancy)) ~ '%', 'chart', 'mint') }}
+        {{ metric('Giá trị đặt phòng', value | vnd, 'money', 'amber') }}
+    </div>
+    <div class="chart-grid">
+        <section class="card">
+            <div class="section-heading"><div><h2>Tỷ lệ đặt phòng theo ngày</h2><p>Đêm phòng đã đặt chia cho tổng số phòng</p></div></div>
+            <img class="chart" width="660" height="310" src="{{ url_for('report_chart', kind='occupancy', start=start, end=end) }}" alt="Biểu đồ đường tỷ lệ đặt phòng theo ngày">
+        </section>
+        <section class="card">
+            <div class="section-heading"><div><h2>Giá trị theo loại phòng</h2><p>Đơn vị triệu đồng</p></div></div>
+            <img class="chart" width="660" height="310" src="{{ url_for('report_chart', kind='value', start=start, end=end) }}" alt="Biểu đồ cột giá trị đặt phòng theo loại phòng">
+        </section>
+    </div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon, csrf %}
+{% set page_title = 'Sửa khách hàng' if guest_id else 'Thêm khách hàng' %}
+{% set active = 'guests' %}
+
+{% block content %}
+    <form method="post" class="card form-card">
+        {{ csrf() }}
+        <div class="fields">
+            <label>Họ tên<input name="name" required maxlength="100" value="{{ guest.name or '' }}"></label>
+            <label>Số điện thoại<input type="tel" name="phone" required maxlength="25" value="{{ guest.phone or '' }}"></label>
+            <label>Email (tùy chọn)<input type="email" name="email" maxlength="120" value="{{ guest.email or '' }}"></label>
+        </div>
+        <div class="form-actions"><a class="button quiet" href="{{ url_for('guest_list') }}">{{ icon('back') }} Quay lại</a><button class="button primary">{{ icon('check') }} Lưu khách</button></div>
+    </form>
+{% endblock %}

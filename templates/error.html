@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon %}
+{% set page_title = 'Không thể mở trang' %}
+{% block content %}
+    <div class="card form-card"><p>{{ message }}</p>
+        <a class="button quiet" href="{{ url_for('dashboard') }}">{{ icon('back') }} Về tổng quan</a>
+    </div>
+{% endblock %}

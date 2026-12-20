@@ -1,0 +1,42 @@
+{% macro icon(name) -%}
+<svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    {% if name == 'hotel' %}<path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-5a3 3 0 0 1 6 0v5M10 10h4"/>
+    {% elif name == 'grid' %}<rect x="3.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.4"/>
+    {% elif name == 'calendar' %}<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-12 5h2m3 0h2"/>
+    {% elif name == 'bed' %}<path d="M3 18v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5M5 11V6h14v5M12 8v3M3 16h18M3 18v2m18-2v2"/>
+    {% elif name == 'users' %}<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 5a3 3 0 0 1 0 6m5 9v-2a4 4 0 0 0-3-3.9"/>
+    {% elif name == 'chart' %}<path d="M3 3v17h18M8 15v-3m5 3V8m5 7V5"/>
+    {% elif name == 'plus' %}<path d="M12 5v14M5 12h14"/>
+    {% elif name == 'clock' %}<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>
+    {% elif name == 'enter' %}<path d="M10 4h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-8m-6-8h11m-4-4 4 4-4 4"/>
+    {% elif name == 'leave' %}<path d="M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8m6-8H9m7-4 4 4-4 4"/>
+    {% elif name == 'arrow' %}<path d="M4 12h15m-6-6 6 6-6 6"/>
+    {% elif name == 'back' %}<path d="M20 12H5m6 6-6-6 6-6"/>
+    {% elif name == 'edit' %}<path d="m14 6 4 4M4 20l4.5-1 11-11a2.7 2.7 0 0 0-3.8-3.8l-11 11L4 20z"/>
+    {% elif name == 'search' %}<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4.5 4.5"/>
+    {% elif name == 'check' %}<path d="m5 12 4 4L19 6"/>
+    {% elif name == 'download' %}<path d="M12 4v11m-4-4 4 4 4-4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>
+    {% elif name == 'money' %}<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.4"/><path d="M6.5 12h.01m11 0h.01"/>
+    {% elif name == 'info' %}<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>
+    {% endif %}
+</svg>
+{%- endmacro %}
+
+{% macro csrf() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro status_badge(status, label) -%}
+<span class="badge {{ status }}"><span class="dot"></span>{{ label }}</span>
+{%- endmacro %}
+
+{% macro metric(label, value, glyph, tone='green') -%}
+<div class="metric card">
+    <span class="metric-icon {{ tone }}">{{ icon(glyph) }}</span>
+    <div><p>{{ label }}</p><strong>{{ value }}</strong></div>
+</div>
+{%- endmacro %}
+
+{% macro empty(message, glyph) -%}
+<div class="empty">{{ icon(glyph) }}<p>{{ message }}</p></div>
+{%- endmacro %}

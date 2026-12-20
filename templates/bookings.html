@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon, csrf, empty, status_badge %}
+{% set page_title = 'Đặt phòng' %}
+{% set active = 'bookings' %}
+
+{% block actions %}<a class="button primary" href="{{ url_for('booking_form') }}">{{ icon('plus') }} Đặt phòng mới</a>{% endblock %}
+
+{% block content %}
+    <section class="card">
+        <form method="get" class="toolbar">
+            <label>Trạng thái<select name="status">
+                <option value="">Tất cả đơn</option>
+                {% for key, label in statuses.items() %}<option value="{{ key }}" {% if status == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select></label>
+            <button class="button quiet">Lọc đơn</button>
+        </form>
+        {% if bookings %}
+            <div class="table-wrap"><table>
+                <thead><tr><th>Khách / Mã đơn</th><th>Phòng</th><th>Ngày nhận</th><th>Ngày trả</th><th>Tiền phòng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                <tbody>
+                {% for booking in bookings %}
+                    <tr>
+                        <td><strong>{{ booking.guest_name }}</strong><small>{{ booking.id | code }}</small></td>
+                        <td>{{ booking.number }}</td><td>{{ booking.check_in | day }}</td><td>{{ booking.check_out | day }}</td>
+                        <td class="money">{{ booking.total | vnd }}</td><td>{{ status_badge(booking.status, statuses[booking.status]) }}</td>
+                        <td>
+                            {% if booking.status in ['confirmed', 'checked_in'] %}
+                                <form method="post" class="row-actions" action="{{ url_for('booking_status', booking_id=booking.id) }}">
+                                    {{ csrf() }}
+                                    {% if booking.status == 'checked_in' %}
+                                        <button class="button quiet small" name="status" value="checked_out">Trả phòng</button>
+                                    {% else %}
+                                        {% if booking.check_in <= today < booking.check_out %}<button class="button quiet small" name="status" value="checked_in">Nhận phòng</button>{% endif %}
+                                        <button class="button danger small" name="status" value="cancelled" onclick="return confirm('Hủy đơn đặt phòng này?')">Hủy</button>
+                                    {% endif %}
+                                </form>
+                            {% else %}<span class="muted">—</span>{% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table></div>
+        {% else %}
+            {{ empty('Chưa có đơn đặt phòng phù hợp.', 'calendar') }}
+        {% endif %}
+    </section>
+{% endblock %}

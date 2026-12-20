@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon, csrf %}
+{% set page_title = 'Sửa phòng' if room_id else 'Thêm phòng' %}
+{% set active = 'rooms' %}
+
+{% block content %}
+    <form method="post" class="card form-card">
+        {{ csrf() }}
+        <div class="fields">
+            <label>Số phòng<input name="number" required maxlength="12" placeholder="Ví dụ 101" value="{{ room.number or '' }}"></label>
+            <label>Loại phòng<select name="room_type" required>
+                <option value="">Chọn loại phòng</option>
+                {% for kind in room_types %}<option {% if room.room_type == kind %}selected{% endif %}>{{ kind }}</option>{% endfor %}
+            </select></label>
+            <label>Giá mỗi đêm (VNĐ)<input type="number" name="nightly_rate" required min="1" max="100000000" value="{{ room.nightly_rate or '' }}"></label>
+        </div>
+        <div class="form-actions"><a class="button quiet" href="{{ url_for('room_list') }}">{{ icon('back') }} Quay lại</a><button class="button primary">{{ icon('check') }} Lưu phòng</button></div>
+    </form>
+{% endblock %}
