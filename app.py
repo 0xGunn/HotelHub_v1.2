@@ -37,7 +37,7 @@ app.cli.command("create-admin")(create_admin)
 
 ROOM_TYPES = ("Standard", "Deluxe", "Suite")
 ROOM_STATES = {"free": "Còn trống", "reserved": "Đã giữ", "occupied": "Đang ở"}
-app.jinja_env.globals.update(site_name="hotelhub_v1.2", statuses=STATUSES, room_states=ROOM_STATES)
+app.jinja_env.globals.update(statuses=STATUSES, room_states=ROOM_STATES)
 
 
 @app.template_filter("vnd")

@@ -45,8 +45,8 @@
 
 {% macro brand() -%}
 <a class="brand" href="{{ url_for('dashboard') }}">
-    <span class="brand-mark">{{ icon('hotel') }}</span>
-    <span><strong>{{ site_name }}</strong><small>Quản lý khách sạn</small></span>
+    <img class="brand-mark" src="{{ url_for('static', filename='hotelhub.svg') }}" width="44" height="44" alt="">
+    <span><strong>Hotel<span>Hub</span></strong><small>Quản lý khách sạn</small></span>
 </a>
 {%- endmacro %}
 
