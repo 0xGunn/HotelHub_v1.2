@@ -24,6 +24,8 @@ python -m venv .venv
 
 Lệnh `create-admin admin` hỏi mật khẩu riêng từ 12 đến 128 ký tự. Mở `http://127.0.0.1:5000` và đăng nhập bằng tên `admin` và mật khẩu vừa nhập. Trên macOS hoặc Linux, dùng `cp .env.example .env`, `python3 -m venv .venv` và `.venv/bin/python` cho các lệnh tương ứng.
 
+Nút hình mặt trăng hoặc mặt trời đổi giao diện sáng/tối. Trình duyệt ghi nhớ lựa chọn và dùng chế độ của thiết bị khi bạn chưa chọn.
+
 Lệnh `seed` là tùy chọn cho lần chạy đầu và thêm 8 phòng, 8 khách, 20 đơn theo ngày hiện tại. Lần sau, chạy lại `docker compose up -d --wait` và lệnh Flask `run`.
 
 Nếu đã có dữ liệu v1.2, chạy `create-admin admin` một lần để thêm bảng tài khoản vào MySQL hiện tại và tạo tài khoản lễ tân. Có thể chọn tên khác thay cho `admin`. Hãy khởi động lại Flask nếu ứng dụng đang chạy từ bản cũ.

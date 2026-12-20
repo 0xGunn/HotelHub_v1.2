@@ -266,7 +266,8 @@ def report_chart(kind):
     if kind not in {"occupancy", "value"}:
         abort(404)
     daily, by_type = build_report(*report_dates())
-    return send_file(render_chart(kind, daily, by_type), mimetype="image/png", max_age=0)
+    dark = request.args.get("theme") == "dark"
+    return send_file(render_chart(kind, daily, by_type, dark=dark), mimetype="image/png", max_age=0)
 
 
 @app.get("/reports/download.csv")

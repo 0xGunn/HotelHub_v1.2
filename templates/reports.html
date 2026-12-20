@@ -4,6 +4,13 @@
 {% set page_description = 'Thống kê đêm phòng và giá trị đặt phòng theo khoảng ngày.' %}
 {% set active = 'reports' %}
 
+{% macro report_image(kind, description) %}
+    {% set light_src = url_for('report_chart', kind=kind, start=start, end=end) %}
+    <img class="chart" width="660" height="310" loading="lazy" src="{{ light_src }}"
+         data-light-src="{{ light_src }}" data-dark-src="{{ url_for('report_chart', kind=kind, start=start, end=end, theme='dark') }}"
+         alt="{{ description }}">
+{% endmacro %}
+
 {% block actions %}<a class="button quiet" href="{{ url_for('report_csv', start=start, end=end) }}">{{ icon('download') }} Tải CSV</a>{% endblock %}
 
 {% block content %}
@@ -20,11 +27,11 @@
     <div class="chart-grid">
         <section class="card">
             <div class="section-heading"><div><h2>Tỷ lệ đặt phòng theo ngày</h2><p>Đêm phòng đã đặt chia cho tổng số phòng</p></div></div>
-            <img class="chart" width="660" height="310" src="{{ url_for('report_chart', kind='occupancy', start=start, end=end) }}" alt="Biểu đồ đường tỷ lệ đặt phòng theo ngày">
+            {{ report_image('occupancy', 'Biểu đồ đường tỷ lệ đặt phòng theo ngày') }}
         </section>
         <section class="card">
             <div class="section-heading"><div><h2>Giá trị theo loại phòng</h2><p>Đơn vị triệu đồng</p></div></div>
-            <img class="chart" width="660" height="310" src="{{ url_for('report_chart', kind='value', start=start, end=end) }}" alt="Biểu đồ cột giá trị đặt phòng theo loại phòng">
+            {{ report_image('value', 'Biểu đồ cột giá trị đặt phòng theo loại phòng') }}
         </section>
     </div>
 {% endblock %}
