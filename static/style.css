@@ -105,9 +105,9 @@ h1, h2, p { margin: 0; }
     background: var(--sidebar-bg);
 }
 .brand { display: flex; align-items: center; gap: 10px; margin: 0 7px 43px; }
-.brand-mark { display: grid; place-items: center; width: 42px; height: 42px; background: var(--primary); color: var(--on-primary); border-radius: 12px; }
+.brand-mark { display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px; background: var(--primary); color: var(--on-primary); border-radius: 12px; }
 .brand-mark .icon { width: 25px; height: 25px; }
-.brand strong { display: block; font-size: 21px; line-height: 1.15; letter-spacing: -.045em; }
+.brand strong { display: block; font-size: 16px; line-height: 1.2; letter-spacing: -.025em; white-space: nowrap; }
 .brand small { color: var(--muted); font-size: 11px; }
 .nav { display: grid; gap: 5px; }
 .nav a { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 9px; color: var(--muted); font-weight: 600; }
