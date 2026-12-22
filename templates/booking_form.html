@@ -18,7 +18,7 @@
             <section class="card form-card">
                 {% if rooms and guests %}
                     <h2>Thông tin đặt phòng</h2>
-                    <p class="muted">{{ stay[0] | day }} → {{ stay[1] | day }}</p>
+                    <p class="stay-dates">{{ icon('calendar') }} {{ stay[0] | day }} → {{ stay[1] | day }}</p>
                     <form method="post">
                         {{ csrf() }}
                         <input type="hidden" name="check_in" value="{{ stay[0] }}">

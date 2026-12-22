@@ -1,29 +1,37 @@
 {% extends 'base.html' %}
 {% from 'components.html' import icon, status_badge, empty %}
 {% set page_title = 'Phòng' %}
-{% set page_description = 'Giá mỗi đêm và tình trạng hôm nay. Ảnh minh họa theo loại phòng.' %}
+{% set page_description = 'Giá mỗi đêm và tình trạng phòng hôm nay. Ảnh minh họa theo hạng phòng.' %}
 {% set active = 'rooms' %}
 
 {% block actions %}<a class="button primary" href="{{ url_for('room_form') }}">{{ icon('plus') }} Thêm phòng</a>{% endblock %}
 
 {% block content %}
-    {% if rooms %}
+    {% if room_groups %}
         <div class="room-grid">
-            {% for room in rooms %}
-                <article class="card room-card">
-                    {% if room.room_type in room_images %}
-                        <img class="room-photo" src="{{ url_for('static', filename=room_images[room.room_type]) }}" width="960" height="540" loading="lazy" alt="">
-                    {% endif %}
-                    <div class="room-details">
-                        <div class="room-top">
-                            <div><h2>Phòng {{ room.number }}</h2><p>{{ room.room_type }}</p></div>
-                            {{ status_badge(room.state, room_states[room.state]) }}
-                        </div>
-                        <div class="room-bottom"><span><strong>{{ room.nightly_rate | vnd }}</strong> / đêm</span>
-                            <a class="button quiet small" href="{{ url_for('room_form', room_id=room.id) }}" aria-label="Sửa phòng {{ room.number }}">{{ icon('edit') }} Sửa</a>
-                        </div>
-                    </div>
-                </article>
+            {% for kind, rooms in room_groups.items() %}
+                <section class="card room-card">
+                    <header class="room-cover">
+                        {% if kind in room_images %}
+                            <img class="room-photo" src="{{ url_for('static', filename=room_images[kind]) }}" width="960" height="540" loading="lazy" alt="">
+                        {% endif %}
+                        <div class="room-cover-label"><h2>{{ kind }}</h2><p>{{ rooms | length }} phòng</p></div>
+                    </header>
+                    <ul class="room-list">
+                        {% for room in rooms %}
+                            <li>
+                                <div class="room-entry">
+                                    <h3>Phòng {{ room.number }}</h3>
+                                    <p><strong>{{ room.nightly_rate | vnd }}</strong> / đêm</p>
+                                </div>
+                                <div class="room-actions">
+                                    {{ status_badge(room.state, room_states[room.state]) }}
+                                    <a class="button quiet small icon-button" href="{{ url_for('room_form', room_id=room.id) }}" aria-label="Sửa phòng {{ room.number }}" title="Sửa phòng {{ room.number }}">{{ icon('edit') }}</a>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </section>
             {% endfor %}
         </div>
     {% else %}

@@ -99,7 +99,10 @@ def dashboard():
 
 @app.get("/rooms")
 def room_list():
-    return render_template("rooms.html", rooms=rooms_today(hotel_today()), room_images=ROOM_IMAGES)
+    room_groups = {}
+    for room in rooms_today(hotel_today()):
+        room_groups.setdefault(room["room_type"], []).append(room)
+    return render_template("rooms.html", room_groups=room_groups, room_images=ROOM_IMAGES)
 
 
 @app.route("/rooms/new", methods=["GET", "POST"])

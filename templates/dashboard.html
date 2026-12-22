@@ -28,12 +28,12 @@
                 <a class="text-link" href="{{ url_for('booking_list', status='confirmed') }}">Xem tất cả {{ icon('arrow') }}</a>
             </div>
             {% if upcoming %}
-                <div class="table-wrap"><table>
-                    <thead><tr><th>Khách hàng</th><th>Phòng</th><th>Ngày nhận</th></tr></thead>
+                <div class="table-wrap"><table class="arrivals-table">
+                    <thead><tr><th scope="col">Khách hàng</th><th scope="col">Phòng</th><th scope="col">Ngày nhận</th></tr></thead>
                     <tbody>
                     {% for booking in upcoming %}
                         <tr><td><strong>{{ booking.guest_name }}</strong><small>{{ booking.id | code }}</small></td>
-                            <td>{{ booking.number }}</td><td>{{ booking.check_in | day }}</td></tr>
+                            <td><span class="room-number">{{ booking.number }}</span></td><td>{{ booking.check_in | day }}</td></tr>
                     {% endfor %}
                     </tbody>
                 </table></div>

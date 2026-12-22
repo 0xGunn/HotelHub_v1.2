@@ -13,12 +13,19 @@
             {% if search %}<a class="text-link" href="{{ url_for('guest_list') }}">Bỏ lọc</a>{% endif %}
         </form>
         {% if guests %}
-            <div class="table-wrap"><table>
-                <thead><tr><th>Họ tên</th><th>Số điện thoại</th><th>Email</th><th>Thao tác</th></tr></thead>
-                <tbody>
+            <div class="table-wrap"><table class="responsive-table guest-table" role="table" aria-label="Khách hàng">
+                <thead role="rowgroup"><tr role="row">
+                    <th scope="col" role="columnheader">Họ tên</th><th scope="col" role="columnheader">Số điện thoại</th>
+                    <th scope="col" role="columnheader">Email</th><th scope="col" role="columnheader">Thao tác</th>
+                </tr></thead>
+                <tbody role="rowgroup">
                 {% for guest in guests %}
-                    <tr><td><strong>{{ guest.name }}</strong></td><td>{{ guest.phone }}</td><td>{{ guest.email or '—' }}</td>
-                        <td><a class="button quiet small" href="{{ url_for('guest_form', guest_id=guest.id) }}" aria-label="Sửa {{ guest.name }}">{{ icon('edit') }} Sửa</a></td></tr>
+                    <tr role="row">
+                        <td class="guest-name" role="cell"><strong>{{ guest.name }}</strong></td>
+                        <td class="guest-phone" role="cell"><span class="mobile-label" aria-hidden="true">Điện thoại</span>{{ guest.phone }}</td>
+                        <td class="guest-email" role="cell"><span class="mobile-label" aria-hidden="true">Email</span>{{ guest.email or '—' }}</td>
+                        <td class="guest-actions" role="cell"><a class="button quiet small" href="{{ url_for('guest_form', guest_id=guest.id) }}" aria-label="Sửa {{ guest.name }}">{{ icon('edit') }} Sửa</a></td>
+                    </tr>
                 {% endfor %}
                 </tbody>
             </table></div>
