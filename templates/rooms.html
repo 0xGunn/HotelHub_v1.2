@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% from 'components.html' import icon, status_badge, empty %}
 {% set page_title = 'Phòng' %}
-{% set page_description = 'Danh mục phòng, giá mỗi đêm và tình trạng hôm nay.' %}
+{% set page_description = 'Giá mỗi đêm và tình trạng hôm nay. Ảnh minh họa theo loại phòng.' %}
 {% set active = 'rooms' %}
 
 {% block actions %}<a class="button primary" href="{{ url_for('room_form') }}">{{ icon('plus') }} Thêm phòng</a>{% endblock %}
@@ -11,11 +11,17 @@
         <div class="room-grid">
             {% for room in rooms %}
                 <article class="card room-card">
-                    <div class="room-top"><span class="metric-icon green">{{ icon('bed') }}</span>{{ status_badge(room.state, room_states[room.state]) }}</div>
-                    <h2>Phòng {{ room.number }}</h2>
-                    <p>{{ room.room_type }}</p>
-                    <div class="room-bottom"><span><strong>{{ room.nightly_rate | vnd }}</strong> / đêm</span>
-                        <a class="button quiet small" href="{{ url_for('room_form', room_id=room.id) }}" aria-label="Sửa phòng {{ room.number }}">{{ icon('edit') }} Sửa</a>
+                    {% if room.room_type in room_images %}
+                        <img class="room-photo" src="{{ url_for('static', filename=room_images[room.room_type]) }}" width="960" height="540" loading="lazy" alt="">
+                    {% endif %}
+                    <div class="room-details">
+                        <div class="room-top">
+                            <div><h2>Phòng {{ room.number }}</h2><p>{{ room.room_type }}</p></div>
+                            {{ status_badge(room.state, room_states[room.state]) }}
+                        </div>
+                        <div class="room-bottom"><span><strong>{{ room.nightly_rate | vnd }}</strong> / đêm</span>
+                            <a class="button quiet small" href="{{ url_for('room_form', room_id=room.id) }}" aria-label="Sửa phòng {{ room.number }}">{{ icon('edit') }} Sửa</a>
+                        </div>
                     </div>
                 </article>
             {% endfor %}

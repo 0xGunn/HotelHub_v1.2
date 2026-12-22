@@ -38,7 +38,7 @@
                         <td class="money">{{ booking.total | vnd }}</td><td>{{ status_badge(booking.status, statuses[booking.status]) }}</td>
                         <td>
                             {% if booking.status in ['confirmed', 'checked_in'] %}
-                                <form method="post" class="row-actions" action="{{ url_for('booking_status', booking_id=booking.id) }}">
+                                <form method="post" class="row-actions" action="{{ url_for('booking_status', booking_id=booking.id, status=status or none, page=page) }}">
                                     {{ csrf() }}
                                     {% if booking.status == 'checked_in' %}
                                         <button class="button quiet small" name="status" value="checked_out">Trả phòng</button>
@@ -53,6 +53,20 @@
                 {% endfor %}
                 </tbody>
             </table></div>
+            {% if page_count > 1 %}
+                <nav class="pagination" aria-label="Phân trang đặt phòng">
+                    <p>Đơn {{ offset + 1 }}–{{ offset + (bookings | length) }} trong {{ total }}</p>
+                    <div class="pagination-links">
+                        {% if page > 1 %}
+                            <a class="button quiet small" rel="prev" href="{{ url_for('booking_list', status=status or none, page=page - 1) }}">{{ icon('back') }} Trước</a>
+                        {% endif %}
+                        <span aria-current="page">Trang {{ page }} / {{ page_count }}</span>
+                        {% if page < page_count %}
+                            <a class="button quiet small" rel="next" href="{{ url_for('booking_list', status=status or none, page=page + 1) }}">Sau {{ icon('arrow') }}</a>
+                        {% endif %}
+                    </div>
+                </nav>
+            {% endif %}
         {% else %}
             {{ empty('Chưa có đơn đặt phòng phù hợp.', 'calendar') }}
         {% endif %}

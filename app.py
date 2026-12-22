@@ -35,7 +35,12 @@ app.teardown_appcontext(close_db)
 app.cli.command("seed")(seed_demo)
 app.cli.command("create-admin")(create_admin)
 
-ROOM_TYPES = ("Standard", "Deluxe", "Suite")
+ROOM_IMAGES = {
+    "Standard": "rooms/standard.webp",
+    "Deluxe": "rooms/deluxe.webp",
+    "Suite": "rooms/suite.webp",
+}
+ROOM_TYPES = tuple(ROOM_IMAGES)
 ROOM_STATES = {"free": "Còn trống", "reserved": "Đã giữ", "occupied": "Đang ở"}
 app.jinja_env.globals.update(statuses=STATUSES, room_states=ROOM_STATES)
 
@@ -94,7 +99,7 @@ def dashboard():
 
 @app.get("/rooms")
 def room_list():
-    return render_template("rooms.html", rooms=rooms_today(hotel_today()))
+    return render_template("rooms.html", rooms=rooms_today(hotel_today()), room_images=ROOM_IMAGES)
 
 
 @app.route("/rooms/new", methods=["GET", "POST"])
@@ -181,13 +186,23 @@ def guest_form(guest_id=None):
 def booking_list():
     status = request.args.get("status", "")
     status = status if status in STATUSES else ""
-    sql = BOOKING_DETAILS
-    params = ()
-    if status:
-        sql += " WHERE b.status = %s"
-        params = (status,)
-    bookings = fetch_all(sql + " ORDER BY b.id DESC", params)
-    return render_template("bookings.html", bookings=bookings, status=status, today=hotel_today())
+    where = " WHERE b.status = %s" if status else ""
+    params = (status,) if status else ()
+    total = fetch_one("SELECT COUNT(*) AS total FROM bookings b" + where, params)["total"]
+
+    per_page = 10
+    page_count = max(1, (total + per_page - 1) // per_page)
+    requested_page = request.args.get("page", 1, type=int)
+    page = min(max(requested_page, 1), page_count)
+    offset = (page - 1) * per_page
+    bookings = fetch_all(
+        BOOKING_DETAILS + where + " ORDER BY b.id DESC LIMIT %s OFFSET %s",
+        (*params, per_page, offset),
+    )
+    return render_template(
+        "bookings.html", bookings=bookings, status=status, today=hotel_today(),
+        page=page, page_count=page_count, offset=offset, total=total,
+    )
 
 
 @app.route("/bookings/new", methods=["GET", "POST"])
@@ -232,7 +247,10 @@ def booking_status(booking_id):
         flash(str(error), "error")
     else:
         flash(f"Đã cập nhật đơn {booking_code(booking_id)}.", "success")
-    return redirect(url_for("booking_list"))
+    return redirect(url_for(
+        "booking_list", status=request.args.get("status") or None,
+        page=request.args.get("page", type=int),
+    ))
 
 
 def report_dates():
