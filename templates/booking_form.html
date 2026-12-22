@@ -10,7 +10,8 @@
 {% endblock %}
 
 {% block content %}
-    <div class="form-stack">
+    <form method="post" class="form-stack">
+        {{ csrf() }}
         {% if booking %}
             <section class="card form-card">
                 <h2>Đơn hiện tại</h2>
@@ -26,43 +27,35 @@
             {% if booking and booking.check_in < today and not stay %}
                 <p class="muted">Đơn đã qua ngày nhận dự kiến. Hãy chọn ngày nhận mới từ hôm nay.</p>
             {% endif %}
-            <form method="get" class="filter-dates">
-                {% if request.args.get('status') %}<input type="hidden" name="status" value="{{ request.args.get('status') }}">{% endif %}
-                {% if request.args.get('page') %}<input type="hidden" name="page" value="{{ request.args.get('page') }}">{% endif %}
+            <div class="filter-dates">
                 <label>Ngày nhận<input type="date" name="check_in" min="{{ today }}" value="{{ data.get('check_in', '') }}" required></label>
                 <label>Ngày trả<input type="date" name="check_out" min="{{ today }}" value="{{ data.get('check_out', '') }}" required></label>
-                <button class="button quiet">{{ icon('search') }} Tìm phòng trống</button>
-            </form>
+                <button class="button quiet" type="submit" name="intent" value="search" formnovalidate>{{ icon('search') }} Tìm phòng trống</button>
+            </div>
         </section>
 
         {% if stay %}
             <section class="card form-card">
                 {% if rooms and (booking or guests) %}
                     <h2>{{ 'Chọn phòng cho lịch mới' if booking else 'Thông tin đặt phòng' }}</h2>
-                    <p class="stay-dates">{{ icon('calendar') }} {{ stay[0] | day }} → {{ stay[1] | day }}</p>
-                    <form method="post">
-                        {{ csrf() }}
-                        <input type="hidden" name="check_in" value="{{ stay[0] }}">
-                        <input type="hidden" name="check_out" value="{{ stay[1] }}">
-                        <div class="fields">
-                            {% if not booking %}
-                                <label>Khách hàng<select name="guest_id" required>
-                                    <option value="">Chọn khách hàng</option>
-                                    {% for guest in guests %}<option value="{{ guest.id }}" {% if saved_guest == guest.id %}selected{% endif %}>{{ guest.name }} · {{ guest.phone }}</option>{% endfor %}
-                                </select></label>
-                            {% endif %}
-                            <label>Phòng trống<select name="room_id" required>
-                                <option value="">Chọn phòng</option>
-                                {% for room in rooms %}
-                                    {% set same_room = booking and room.id == booking.room_id %}
-                                    {% set rate = booking.nightly_rate if same_room else room.nightly_rate %}
-                                    <option value="{{ room.id }}" {% if saved_room == room.id %}selected{% endif %}>{{ room.number }} · {{ room.room_type }} · {{ rate | vnd }}/đêm{{ ' (phòng hiện tại)' if same_room else '' }}</option>
-                                {% endfor %}
+                    <div class="fields">
+                        {% if not booking %}
+                            <label>Khách hàng<select name="guest_id" required>
+                                <option value="">Chọn khách hàng</option>
+                                {% for guest in guests %}<option value="{{ guest.id }}" {% if saved_guest == guest.id %}selected{% endif %}>{{ guest.name }} · {{ guest.phone }}</option>{% endfor %}
                             </select></label>
-                            {% if booking %}<p class="muted">Đổi phòng sẽ áp dụng giá hiện tại của phòng mới.</p>{% endif %}
-                        </div>
-                        <div class="form-actions"><a class="button quiet" href="{{ back_url }}">{{ icon('back') }} Quay lại</a><button class="button primary">{{ icon('check') }} {{ 'Lưu thay đổi' if booking else 'Xác nhận đặt phòng' }}</button></div>
-                    </form>
+                        {% endif %}
+                        <label>Phòng trống<select name="room_id" required>
+                            <option value="">Chọn phòng</option>
+                            {% for room in rooms %}
+                                {% set same_room = booking and room.id == booking.room_id %}
+                                {% set rate = booking.nightly_rate if same_room else room.nightly_rate %}
+                                <option value="{{ room.id }}" {% if saved_room == room.id %}selected{% endif %}>{{ room.number }} · {{ room.room_type }} · {{ rate | vnd }}/đêm{{ ' (phòng hiện tại)' if same_room else '' }}</option>
+                            {% endfor %}
+                        </select></label>
+                        {% if booking %}<p class="muted">Đổi phòng sẽ áp dụng giá hiện tại của phòng mới.</p>{% endif %}
+                    </div>
+                    <div class="form-actions"><a class="button quiet" href="{{ back_url }}">{{ icon('back') }} Quay lại</a><button class="button primary" type="submit">{{ icon('check') }} {{ 'Lưu thay đổi' if booking else 'Xác nhận đặt phòng' }}</button></div>
                 {% elif not booking and not guests %}
                     {{ empty('Cần có hồ sơ khách hàng để tạo đơn đặt phòng.', 'users') }}
                     <a class="button primary" href="{{ url_for('guest_form') }}">{{ icon('plus') }} Thêm khách</a>
@@ -71,5 +64,5 @@
                 {% endif %}
             </section>
         {% endif %}
-    </div>
+    </form>
 {% endblock %}

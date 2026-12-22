@@ -208,18 +208,19 @@ def booking_list():
     )
 
 
-def booking_list_url():
-    return url_for(
-        "booking_list", status=request.args.get("status") or None,
-        page=request.args.get("page", type=int),
-    )
+def booking_list_args():
+    return {
+        "status": request.args.get("status") or None,
+        "page": request.args.get("page", type=int),
+    }
 
 
 @app.route("/bookings/new", methods=["GET", "POST"])
 @app.route("/bookings/<int:booking_id>/edit", methods=["GET", "POST"])
 def booking_form(booking_id=None):
     booking = None
-    back_url = booking_list_url()
+    list_args = booking_list_args()
+    back_url = url_for("booking_list", **list_args)
     if booking_id is not None:
         booking = fetch_one(BOOKING_DETAILS + " WHERE b.id = %s", (booking_id,))
         if booking is None:
@@ -246,6 +247,12 @@ def booking_form(booking_id=None):
     try:
         stay = stay_dates(data, today)
         if is_post:
+            if data.get("intent") == "search":
+                return redirect(url_for(
+                    "booking_form", booking_id=booking_id,
+                    check_in=stay[0].isoformat(), check_out=stay[1].isoformat(),
+                    room_id=saved_room, guest_id=saved_guest, **list_args,
+                ), code=303)
             if booking:
                 edit_booking(booking_id, saved_room, *stay)
                 flash(f"Đã lưu thay đổi cho đơn {booking_code(booking_id)}.", "success")
@@ -283,7 +290,7 @@ def booking_status(booking_id):
         flash(str(error), "error")
     else:
         flash(f"Đã cập nhật đơn {booking_code(booking_id)}.", "success")
-    return redirect(booking_list_url())
+    return redirect(url_for("booking_list", **booking_list_args()))
 
 
 def report_dates():

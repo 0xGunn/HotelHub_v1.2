@@ -274,8 +274,6 @@ td small { color: var(--muted); display: block; margin-top: 2px; }
 .booking-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr)); gap: 12px 18px; margin: 0; }
 .booking-summary dt { margin-bottom: 3px; color: var(--muted); font-size: .83rem; }
 .booking-summary dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-.stay-dates { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 8px; background: var(--selected); color: var(--accent); font-size: .87rem; font-weight: 600; }
-.stay-dates .icon { width: 17px; height: 17px; }
 .fields { display: grid; gap: 15px; max-width: 540px; }
 label { display: grid; gap: 5px; font-size: .91rem; font-weight: 600; min-width: 0; }
 input, select {
