@@ -233,7 +233,7 @@ td small { color: var(--muted); display: block; margin-top: 2px; }
 .badge.checked_in, .badge.occupied { background: var(--blue-bg); color: var(--blue-text); }
 .badge.checked_out { background: var(--neutral-bg); color: var(--neutral-text); }
 .badge.cancelled { background: var(--danger-bg); color: var(--danger-text); }
-.row-actions { display: flex; gap: 5px; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 5px; }
 .filter-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 13px 16px; }
 .filter-tabs a { display: inline-flex; align-items: center; min-height: 37px; padding: 6px 12px; border-radius: 9px; color: var(--muted); font-size: .9rem; font-weight: 600; }
 .filter-tabs a:hover { background: var(--hover); color: var(--accent); }
@@ -271,6 +271,9 @@ td small { color: var(--muted); display: block; margin-top: 2px; }
 .form-stack { display: grid; gap: 16px; max-width: 760px; }
 .form-card { padding: 23px; max-width: 760px; }
 .form-card h2, .form-card > p { margin-bottom: 14px; }
+.booking-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr)); gap: 12px 18px; margin: 0; }
+.booking-summary dt { margin-bottom: 3px; color: var(--muted); font-size: .83rem; }
+.booking-summary dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .stay-dates { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 8px; background: var(--selected); color: var(--accent); font-size: .87rem; font-weight: 600; }
 .stay-dates .icon { width: 17px; height: 17px; }
 .fields { display: grid; gap: 15px; max-width: 540px; }

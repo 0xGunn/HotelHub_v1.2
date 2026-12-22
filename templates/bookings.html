@@ -50,6 +50,7 @@
                                         <button class="button quiet small" name="status" value="checked_out">Trả phòng</button>
                                     {% else %}
                                         {% if booking.check_in <= today < booking.check_out %}<button class="button quiet small" name="status" value="checked_in">Nhận phòng</button>{% endif %}
+                                        <a class="button quiet small" href="{{ url_for('booking_form', booking_id=booking.id, status=status or none, page=page) }}" aria-label="Sửa đơn {{ booking.id | code }}">{{ icon('edit') }} Sửa</a>
                                         <button class="button danger small" name="status" value="cancelled" onclick="return confirm('Hủy đơn đặt phòng này?')">Hủy</button>
                                     {% endif %}
                                 </form>

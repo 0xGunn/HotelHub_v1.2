@@ -5,7 +5,7 @@ Website quản lý đặt phòng khách sạn dành cho lễ tân, chạy trên 
 - **Đăng nhập** dùng tài khoản lễ tân để truy cập các trang quản lý.
 - **Tổng quan** hiển thị tình trạng phòng, lượt nhận và lượt trả trong ngày.
 - **Phòng và khách hàng** cho phép thêm, sửa phòng và hồ sơ khách. Có thể tìm khách bằng tên hoặc số điện thoại.
-- **Đặt phòng** tìm phòng trống theo ngày, tạo đơn, nhận phòng, trả phòng và hủy đơn.
+- **Đặt phòng** tìm phòng trống theo ngày, tạo hoặc sửa đơn, nhận phòng, trả phòng và hủy đơn.
 - **Báo cáo** thống kê theo khoảng ngày, hiển thị hai biểu đồ Matplotlib và xuất CSV.
 
 ## Chạy trên Windows
@@ -46,8 +46,9 @@ MySQL nghe tại `127.0.0.1:3307` và dùng volume `hotelhub-v12_mysql-data`. Do
 ### Quy tắc đặt phòng
 
 - Đơn mới có trạng thái **Đã đặt** và giữ phòng ngay. Luồng thông thường là **Đã đặt → Đang ở → Đã trả phòng**. Đơn **Đã đặt** cũng có thể chuyển sang **Đã hủy** để giải phóng lịch.
+- Đơn **Đã đặt** có thể đổi ngày hoặc đổi phòng. Mã đơn và khách hàng giữ nguyên. Giữ cùng phòng thì giữ giá đã chốt, đổi phòng thì dùng giá hiện tại của phòng mới.
 - Ngày trả phòng là mốc kết thúc kỳ lưu trú. Một đơn trả ngày 22 và một đơn nhận ngày 22 có thể dùng cùng phòng. Hai kỳ trùng nhau nếu `ngay_nhan_cu < ngay_tra_moi` và `ngay_tra_cu > ngay_nhan_moi`.
-- Khi tạo đơn, MySQL khóa hàng phòng bằng `FOR UPDATE`. Yêu cầu tiếp theo cho cùng phòng đợi giao dịch trước hoàn tất rồi kiểm tra lại lịch. Giá mỗi đêm được lưu vào đơn tại thời điểm đặt.
+- Khi tạo hoặc sửa đơn, MySQL khóa các phòng liên quan bằng `FOR UPDATE`. Yêu cầu tiếp theo cho cùng phòng đợi giao dịch trước hoàn tất rồi kiểm tra lại lịch. Khi sửa, phép kiểm tra trùng lịch bỏ qua chính đơn đang sửa.
 - Nhận phòng trong kỳ lưu trú đã đặt. Trả sớm cập nhật ngày trả và giải phóng các đêm còn lại, với tối thiểu một đêm.
 
 ### Cách đọc báo cáo

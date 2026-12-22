@@ -45,29 +45,53 @@ def stay_dates(data, today):
     return start, end
 
 
-def available_rooms(start, end):
+def overlap_filter(start, end, booking_id=None):
+    if booking_id is None:
+        return OVERLAP, (end, start)
+    return OVERLAP + " AND b.id <> %s", (end, start, booking_id)
+
+
+def available_rooms(start, end, booking_id=None):
+    overlap, params = overlap_filter(start, end, booking_id)
     return fetch_all(
         f"""SELECT r.* FROM rooms r
             WHERE NOT EXISTS (
-                SELECT 1 FROM bookings b WHERE b.room_id = r.id AND {OVERLAP}
+                SELECT 1 FROM bookings b WHERE b.room_id = r.id AND {overlap}
             ) ORDER BY r.number""",
-        (end, start),
+        params,
     )
+
+
+def lock_room(room_id):
+    room = fetch_one("SELECT * FROM rooms WHERE id = %s FOR UPDATE", (room_id,))
+    if room is None:
+        raise ValueError("Hãy chọn một phòng.")
+    return room
+
+
+def lock_booking(booking_id):
+    booking = fetch_one("SELECT * FROM bookings WHERE id = %s FOR UPDATE", (booking_id,))
+    if booking is None:
+        raise LookupError
+    return booking
+
+
+def require_room_available(room_id, start, end, booking_id=None):
+    overlap, params = overlap_filter(start, end, booking_id)
+    conflict = fetch_one(
+        f"SELECT b.id FROM bookings b WHERE b.room_id = %s AND {overlap} LIMIT 1",
+        (room_id, *params),
+    )
+    if conflict:
+        raise ValueError("Phòng này đã có lịch trong khoảng ngày đã chọn.")
 
 
 def create_booking(room_id, guest_id, start, end):
     # Khóa hàng phòng cho đến khi commit để hai yêu cầu cùng phòng chạy lần lượt.
-    room = fetch_one("SELECT * FROM rooms WHERE id = %s FOR UPDATE", (room_id,))
-    if room is None:
-        raise ValueError("Hãy chọn một phòng.")
+    room = lock_room(room_id)
     if not fetch_one("SELECT id FROM guests WHERE id = %s", (guest_id,)):
         raise ValueError("Hãy chọn một khách hàng.")
-    conflict = fetch_one(
-        f"SELECT b.id FROM bookings b WHERE b.room_id = %s AND {OVERLAP} LIMIT 1",
-        (room_id, end, start),
-    )
-    if conflict:
-        raise ValueError("Phòng này đã có lịch trong khoảng ngày đã chọn.")
+    require_room_available(room_id, start, end)
 
     booking_id = execute(
         """INSERT INTO bookings (room_id, guest_id, check_in, check_out, nightly_rate)
@@ -78,16 +102,32 @@ def create_booking(room_id, guest_id, start, end):
     return booking_id
 
 
-def change_status(booking_id, new_status, today):
-    reference = fetch_one("SELECT room_id FROM bookings WHERE id = %s", (booking_id,))
-    if reference is None:
-        raise LookupError
+def edit_booking(booking_id, room_id, start, end):
+    booking = lock_booking(booking_id)
+    if booking["status"] != "confirmed":
+        raise ValueError("Chỉ có thể sửa đơn đang ở trạng thái Đã đặt.")
+    if room_id is None:
+        raise ValueError("Hãy chọn một phòng.")
 
-    room_id = reference["room_id"]
-    fetch_one("SELECT id FROM rooms WHERE id = %s FOR UPDATE", (room_id,))
-    booking = fetch_one("SELECT * FROM bookings WHERE id = %s", (booking_id,))
+    # Khóa cả phòng cũ và phòng mới theo cùng thứ tự khi đổi phòng.
+    old_room_id = booking["room_id"]
+    rooms = {locked_id: lock_room(locked_id) for locked_id in sorted({old_room_id, room_id})}
+    require_room_available(room_id, start, end, booking_id)
+    rate = booking["nightly_rate"] if room_id == old_room_id else rooms[room_id]["nightly_rate"]
+    execute(
+        """UPDATE bookings SET room_id = %s, check_in = %s, check_out = %s, nightly_rate = %s
+           WHERE id = %s""",
+        (room_id, start, end, rate, booking_id),
+    )
+    get_db().commit()
+
+
+def change_status(booking_id, new_status, today):
+    booking = lock_booking(booking_id)
     if new_status not in TRANSITIONS.get(booking["status"], ()):
         raise ValueError("Đơn đặt phòng đã thay đổi hoặc thao tác này chưa khả dụng.")
+    room_id = booking["room_id"]
+    lock_room(room_id)
 
     end = booking["check_out"]
     if new_status == "checked_in":

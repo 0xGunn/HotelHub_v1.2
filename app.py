@@ -11,7 +11,7 @@ from pymysql.err import IntegrityError
 from auth import auth, create_admin
 from bookings import (
     BOOKING_DETAILS, STATUSES, available_rooms, change_status, create_booking,
-    hotel_today, rooms_today, stay_dates,
+    edit_booking, hotel_today, rooms_today, stay_dates,
 )
 from db import close_db, execute, fetch_all, fetch_one, get_db
 from reports import build_report, render_chart
@@ -208,33 +208,66 @@ def booking_list():
     )
 
 
+def booking_list_url():
+    return url_for(
+        "booking_list", status=request.args.get("status") or None,
+        page=request.args.get("page", type=int),
+    )
+
+
 @app.route("/bookings/new", methods=["GET", "POST"])
-def booking_form():
+@app.route("/bookings/<int:booking_id>/edit", methods=["GET", "POST"])
+def booking_form(booking_id=None):
+    booking = None
+    back_url = booking_list_url()
+    if booking_id is not None:
+        booking = fetch_one(BOOKING_DETAILS + " WHERE b.id = %s", (booking_id,))
+        if booking is None:
+            abort(404)
+        if booking["status"] != "confirmed":
+            flash("Chỉ có thể sửa đơn đang ở trạng thái Đã đặt.", "error")
+            return redirect(back_url)
+
     today = hotel_today()
-    data = request.form if request.method == "POST" else request.args
+    is_post = request.method == "POST"
+    data = request.form if is_post else request.args
     saved_guest = data.get("guest_id", type=int)
     saved_room = data.get("room_id", type=int)
-    if not data and request.method == "GET":
-        data = {"check_in": today.isoformat(), "check_out": (today + timedelta(days=1)).isoformat()}
+    if not is_post and saved_room is None and booking:
+        saved_room = booking["room_id"]
+    dates_requested = is_post or "check_in" in data or "check_out" in data
+    if not dates_requested:
+        start = booking["check_in"] if booking else today
+        end = booking["check_out"] if booking else today + timedelta(days=1)
+        data = {"check_in": start.isoformat(), "check_out": end.isoformat()}
+
     rooms = []
     stay = None
     try:
         stay = stay_dates(data, today)
-        if request.method == "POST":
-            booking_id = create_booking(saved_room, saved_guest, *stay)
-            flash(f"Đã tạo đơn {booking_code(booking_id)}.", "success")
-            return redirect(url_for("booking_list"))
+        if is_post:
+            if booking:
+                edit_booking(booking_id, saved_room, *stay)
+                flash(f"Đã lưu thay đổi cho đơn {booking_code(booking_id)}.", "success")
+            else:
+                new_id = create_booking(saved_room, saved_guest, *stay)
+                flash(f"Đã tạo đơn {booking_code(new_id)}.", "success")
+            return redirect(back_url)
+    except LookupError:
+        abort(404)
     except ValueError as error:
-        if request.method == "POST":
+        if is_post:
             get_db().rollback()
-        flash(str(error), "error")
+        if dates_requested:
+            flash(str(error), "error")
 
     if stay:
-        rooms = available_rooms(*stay)
-    guests = fetch_all("SELECT id, name, phone FROM guests ORDER BY name, id")
+        rooms = available_rooms(*stay, booking_id=booking_id)
+    guests = [] if booking else fetch_all("SELECT id, name, phone FROM guests ORDER BY name, id")
     return render_template(
         "booking_form.html", rooms=rooms, guests=guests, data=data, today=today,
         stay=stay, saved_guest=saved_guest, saved_room=saved_room,
+        booking=booking, back_url=back_url,
     )
 
 
@@ -250,10 +283,7 @@ def booking_status(booking_id):
         flash(str(error), "error")
     else:
         flash(f"Đã cập nhật đơn {booking_code(booking_id)}.", "success")
-    return redirect(url_for(
-        "booking_list", status=request.args.get("status") or None,
-        page=request.args.get("page", type=int),
-    ))
+    return redirect(booking_list_url())
 
 
 def report_dates():
