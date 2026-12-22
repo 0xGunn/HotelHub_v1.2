@@ -3,6 +3,15 @@
 {% set page_title = 'Đặt phòng' %}
 {% set active = 'bookings' %}
 
+{% macro booking_date(value, overdue_label) -%}
+<span class="booking-date">
+    <time datetime="{{ value.isoformat() }}">{{ value | day }}</time>
+    {% if overdue_label %}
+        <span class="booking-overdue" role="img" aria-label="{{ overdue_label }}" title="{{ overdue_label }}">{{ icon('warning') }}</span>
+    {% endif %}
+</span>
+{%- endmacro %}
+
 {% block actions %}<a class="button primary" href="{{ url_for('booking_form') }}">{{ icon('plus') }} Đặt phòng mới</a>{% endblock %}
 
 {% block content %}
@@ -19,9 +28,13 @@
                 <thead><tr><th>Khách / Mã đơn</th><th>Phòng</th><th>Ngày nhận</th><th>Ngày trả</th><th>Tiền phòng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
                 <tbody>
                 {% for booking in bookings %}
+                    {% set late_arrival = booking.status == 'confirmed' and booking.check_in < today %}
+                    {% set late_departure = booking.status == 'checked_in' and booking.check_out < today %}
                     <tr>
                         <td><strong>{{ booking.guest_name }}</strong><small>{{ booking.id | code }}</small></td>
-                        <td>{{ booking.number }}</td><td>{{ booking.check_in | day }}</td><td>{{ booking.check_out | day }}</td>
+                        <td>{{ booking.number }}</td>
+                        <td>{{ booking_date(booking.check_in, 'Quá hạn nhận phòng' if late_arrival else '') }}</td>
+                        <td>{{ booking_date(booking.check_out, 'Quá hạn trả phòng' if late_departure else '') }}</td>
                         <td class="money">{{ booking.total | vnd }}</td><td>{{ status_badge(booking.status, statuses[booking.status]) }}</td>
                         <td>
                             {% if booking.status in ['confirmed', 'checked_in'] %}

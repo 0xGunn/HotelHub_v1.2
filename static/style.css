@@ -195,6 +195,9 @@ tbody tr:hover { background: var(--subtle); }
 td strong { font-weight: 600; }
 td small { color: var(--muted); display: block; }
 .money { font-variant-numeric: tabular-nums; }
+.booking-date { display: inline-flex; align-items: center; gap: 6px; }
+.booking-overdue { display: inline-flex; color: var(--danger-text); }
+.booking-overdue .icon { width: 17px; height: 17px; }
 .dot { display: inline-block; background: currentColor; border-radius: 50%; width: 7px; height: 7px; }
 .badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 99px; padding: 4px 9px; font-size: .79rem; font-weight: 600; white-space: nowrap; }
 .badge.free { background: var(--success-bg); color: var(--success-text); }
