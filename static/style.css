@@ -222,6 +222,8 @@ td small { color: var(--muted); display: block; margin-top: 2px; }
 .booking-table .booking-customer, .guest-email { max-width: 270px; }
 .room-number { display: inline-block; padding: 3px 8px; border-radius: 7px; background: var(--neutral-bg); color: var(--neutral-text); font-size: .86rem; font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
 .money { font-weight: 600; font-variant-numeric: tabular-nums; }
+.payment-link { color: var(--success-text); }
+.payment-link:hover { text-decoration: underline; }
 .booking-date { display: inline-flex; align-items: center; gap: 6px; }
 .booking-overdue { display: inline-flex; color: var(--danger-text); }
 .booking-overdue .icon { width: 17px; height: 17px; }
@@ -295,7 +297,7 @@ input, select {
 .notice.error { background: var(--danger-bg); color: var(--danger-text); }
 .notice.success { background: var(--success-bg); color: var(--success-text); }
 
-.report-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.payment-actions > .primary { margin-left: auto; }
 .chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .chart { display: block; width: 100%; height: auto; padding: 0 13px 13px; }
 

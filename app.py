@@ -14,6 +14,7 @@ from bookings import (
     change_status, create_booking, edit_booking, hotel_today, rooms_today, stay_dates,
 )
 from db import close_db, execute, fetch_all, fetch_one, get_db
+from payments import PAYMENT_METHODS, collected_total, init_payments, payment_bill, record_payment
 from reports import build_report, render_chart
 from seed import seed_demo
 
@@ -34,6 +35,7 @@ CSRFProtect(app)
 app.teardown_appcontext(close_db)
 app.cli.command("seed")(seed_demo)
 app.cli.command("create-admin")(create_admin)
+app.cli.command("init-payments")(init_payments)
 
 ROOM_IMAGES = {
     "Standard": "rooms/standard.webp",
@@ -42,7 +44,7 @@ ROOM_IMAGES = {
 }
 ROOM_TYPES = tuple(ROOM_IMAGES)
 ROOM_STATES = {"free": "Còn trống", "reserved": "Đã giữ", "occupied": "Đang ở"}
-app.jinja_env.globals.update(statuses=STATUSES, room_states=ROOM_STATES)
+app.jinja_env.globals.update(statuses=STATUSES, room_states=ROOM_STATES, payment_methods=PAYMENT_METHODS)
 
 
 @app.template_filter("vnd")
@@ -294,6 +296,37 @@ def booking_status(booking_id):
     return redirect(url_for("booking_list", **booking_list_args()))
 
 
+@app.route("/bookings/<int:booking_id>/payment", methods=["GET", "POST"])
+def booking_payment(booking_id):
+    list_args = booking_list_args()
+    back_url = url_for("booking_list", **list_args)
+    booking = fetch_one(BOOKING_DETAILS + " WHERE b.id = %s", (booking_id,))
+    if booking is None:
+        abort(404)
+    if booking["status"] not in {"checked_in", "checked_out"}:
+        flash("Chỉ ghi nhận thanh toán cho khách đang ở hoặc đã trả phòng.", "error")
+        return redirect(back_url)
+
+    today = hotel_today()
+    if request.method == "POST":
+        try:
+            record_payment(booking_id, request.form.get("method"), request.form.get("amount", type=int), today)
+        except LookupError:
+            abort(404)
+        except ValueError as error:
+            get_db().rollback()
+            flash(str(error), "error")
+            return redirect(url_for("booking_payment", booking_id=booking_id, **list_args), code=303)
+        flash(f"Đã ghi nhận thanh toán cho đơn {booking_code(booking_id)}.", "success")
+        return redirect(back_url, code=303)
+
+    end, nights, amount = payment_bill(booking, today)
+    return render_template(
+        "payment_form.html", booking=booking, end=end, nights=nights, amount=amount,
+        back_url=back_url, status_url=url_for("booking_status", booking_id=booking_id, **list_args),
+    )
+
+
 def report_dates():
     today = hotel_today()
     default = (today - timedelta(days=13), today)
@@ -317,6 +350,7 @@ def report_view():
     return render_template(
         "reports.html", start=start, end=end, nights=daily["nights"].sum(),
         occupancy=daily["occupancy"].mean(), value=daily["value"].sum(),
+        collected=collected_total(start, end),
     )
 
 

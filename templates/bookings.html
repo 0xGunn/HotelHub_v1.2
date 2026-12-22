@@ -40,25 +40,34 @@
                 {% for booking in bookings %}
                     {% set late_arrival = booking.status == 'confirmed' and booking.check_in < today %}
                     {% set late_departure = booking.status == 'checked_in' and booking.check_out < today %}
-                    {% set has_actions = booking.status in ['confirmed', 'checked_in'] %}
+                    {% set unpaid_checkout = booking.status == 'checked_out' and booking.paid_amount is none %}
+                    {% set has_actions = booking.status in ['confirmed', 'checked_in'] or unpaid_checkout %}
+                    {% set payment_url = url_for('booking_payment', booking_id=booking.id, status=status, q=search, page=page) %}
                     <tr role="row">
                         <td class="booking-customer" role="cell"><strong>{{ booking.guest_name }}</strong><small>{{ booking.id | code }}</small></td>
                         <td class="booking-room" role="cell"><span class="room-number"><span class="mobile-label" aria-hidden="true">Phòng </span>{{ booking.number }}</span></td>
                         <td class="booking-arrival" role="cell"><span class="mobile-label date-label" aria-hidden="true">Ngày nhận</span>{{ booking_date(booking.check_in, 'Quá hạn nhận phòng' if late_arrival else '') }}</td>
                         <td class="booking-departure" role="cell"><span class="mobile-label date-label" aria-hidden="true">Ngày trả</span>{{ booking_date(booking.check_out, 'Quá hạn trả phòng' if late_departure else '') }}</td>
-                        <td class="booking-price money" role="cell">{{ booking.total | vnd }}</td>
+                        <td class="booking-price money" role="cell">
+                            {{ booking.total | vnd }}
+                            {% if booking.paid_amount is not none %}
+                                <small><a class="payment-link" href="{{ payment_url }}" title="Xem thanh toán">Đã thu · {{ payment_methods[booking.payment_method] }}</a></small>
+                            {% elif unpaid_checkout %}
+                                <small>Chưa ghi nhận thu</small>
+                            {% endif %}
+                        </td>
                         <td class="booking-state" role="cell">{{ status_badge(booking.status, statuses[booking.status]) }}</td>
                         <td class="booking-controls{{ '' if has_actions else ' no-controls' }}" role="cell">
-                            {% if has_actions %}
+                            {% if booking.status == 'checked_in' %}
+                                <a class="button quiet small" href="{{ payment_url }}">Trả phòng</a>
+                            {% elif unpaid_checkout %}
+                                <a class="button quiet small" href="{{ payment_url }}">{{ icon('money') }} Ghi nhận thu</a>
+                            {% elif booking.status == 'confirmed' %}
                                 <form method="post" class="row-actions" action="{{ url_for('booking_status', booking_id=booking.id, status=status, q=search, page=page) }}">
                                     {{ csrf() }}
-                                    {% if booking.status == 'checked_in' %}
-                                        <button class="button quiet small" name="status" value="checked_out">Trả phòng</button>
-                                    {% else %}
-                                        {% if booking.check_in <= today < booking.check_out %}<button class="button quiet small" name="status" value="checked_in">Nhận phòng</button>{% endif %}
-                                        <a class="button quiet small" href="{{ url_for('booking_form', booking_id=booking.id, status=status, q=search, page=page) }}" aria-label="Sửa đơn {{ booking.id | code }}">{{ icon('edit') }} Sửa</a>
-                                        <button class="button danger small" name="status" value="cancelled" onclick="return confirm('Hủy đơn đặt phòng này?')">Hủy</button>
-                                    {% endif %}
+                                    {% if booking.check_in <= today < booking.check_out %}<button class="button quiet small" name="status" value="checked_in">Nhận phòng</button>{% endif %}
+                                    <a class="button quiet small" href="{{ url_for('booking_form', booking_id=booking.id, status=status, q=search, page=page) }}" aria-label="Sửa đơn {{ booking.id | code }}">{{ icon('edit') }} Sửa</a>
+                                    <button class="button danger small" name="status" value="cancelled" onclick="return confirm('Hủy đơn đặt phòng này?')">Hủy</button>
                                 </form>
                             {% else %}<span class="muted">—</span>{% endif %}
                         </td>

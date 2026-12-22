@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% from 'components.html' import icon, metric %}
 {% set page_title = 'Báo cáo' %}
-{% set page_description = 'Thống kê đêm phòng và giá trị đặt phòng theo khoảng ngày.' %}
+{% set page_description = 'Giá trị đặt phòng theo đêm lưu trú và tiền thực thu theo ngày thanh toán.' %}
 {% set active = 'reports' %}
 
 {% macro report_image(kind, description) %}
@@ -23,6 +23,7 @@
         {{ metric('Đêm phòng đã đặt', nights, 'bed') }}
         {{ metric('Tỷ lệ đặt phòng trung bình', ('%.1f' | format(occupancy)) ~ '%', 'chart', 'mint') }}
         {{ metric('Giá trị đặt phòng', value | vnd, 'money', 'amber') }}
+        {{ metric('Thực thu tại quầy', collected | vnd, 'check', 'green') }}
     </div>
     <div class="chart-grid">
         <section class="card">

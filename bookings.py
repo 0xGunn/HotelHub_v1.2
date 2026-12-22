@@ -21,11 +21,13 @@ BOOKING_TABLES = """
     FROM bookings b
     JOIN rooms r ON r.id = b.room_id
     JOIN guests g ON g.id = b.guest_id
+    LEFT JOIN booking_payments p ON p.booking_id = b.id
 """
 
 BOOKING_DETAILS = """
     SELECT b.*, r.number, g.name AS guest_name,
-           DATEDIFF(b.check_out, b.check_in) * b.nightly_rate AS total
+           DATEDIFF(b.check_out, b.check_in) * b.nightly_rate AS total,
+           p.amount AS paid_amount, p.method AS payment_method, p.paid_on
 """ + BOOKING_TABLES
 
 # Hai lịch liền nhau được phép dùng cùng phòng trong ngày giao nhau.
@@ -145,6 +147,18 @@ def edit_booking(booking_id, room_id, start, end):
     get_db().commit()
 
 
+def checkout_date(booking, today):
+    # Trả sớm sẽ giải phóng những đêm còn lại, kỳ lưu trú tối thiểu một đêm.
+    return min(booking["check_out"], max(today, booking["check_in"] + timedelta(days=1)))
+
+
+def set_booking_status(booking_id, status, end):
+    execute(
+        "UPDATE bookings SET status = %s, check_out = %s WHERE id = %s",
+        (status, end, booking_id),
+    )
+
+
 def change_status(booking_id, new_status, today):
     booking = lock_booking(booking_id)
     if new_status not in TRANSITIONS.get(booking["status"], ()):
@@ -162,14 +176,10 @@ def change_status(booking_id, new_status, today):
         )
         if occupied:
             raise ValueError("Khách trước vẫn chưa trả phòng này.")
-    if new_status == "checked_out" and today < end:
-        # Trả sớm sẽ giải phóng những đêm còn lại, kỳ lưu trú tối thiểu một đêm.
-        end = max(today, booking["check_in"] + timedelta(days=1))
+    if new_status == "checked_out":
+        end = checkout_date(booking, today)
 
-    execute(
-        "UPDATE bookings SET status = %s, check_out = %s WHERE id = %s",
-        (new_status, end, booking_id),
-    )
+    set_booking_status(booking_id, new_status, end)
     get_db().commit()
 
 

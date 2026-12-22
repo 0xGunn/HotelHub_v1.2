@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon, csrf %}
+{% set paid = booking.paid_amount is not none %}
+{% set checking_out = booking.status == 'checked_in' %}
+{% set page_title = 'Thanh toán ' ~ (booking.id | code) %}
+{% set active = 'bookings' %}
+
+{% block content %}
+    <div class="form-stack">
+        <section class="card form-card">
+            <h2>Tiền phòng</h2>
+            <dl class="booking-summary">
+                <div><dt>Khách hàng</dt><dd>{{ booking.guest_name }}</dd></div>
+                <div><dt>Phòng và giá mỗi đêm</dt><dd>{{ booking.number }} · {{ booking.nightly_rate | vnd }}</dd></div>
+                <div><dt>Kỳ lưu trú · {{ nights }} đêm</dt><dd>{{ booking.check_in | day }} → {{ end | day }}</dd></div>
+            </dl>
+        </section>
+
+        <section class="card form-card">
+            {% if paid %}
+                <h2>Đã thu {{ booking.paid_amount | vnd }}</h2>
+                <dl class="booking-summary">
+                    <div><dt>Phương thức</dt><dd>{{ payment_methods[booking.payment_method] }}</dd></div>
+                    <div><dt>Ngày thanh toán</dt><dd>{{ booking.paid_on | day }}</dd></div>
+                </dl>
+                <div class="form-actions"><a class="button quiet" href="{{ back_url }}">{{ icon('back') }} Quay lại</a></div>
+            {% else %}
+                <h2>Số tiền cần thu · {{ amount | vnd }}</h2>
+                <p class="muted">Chọn phương thức sau khi đã nhận đủ tiền phòng.</p>
+                <form method="post">
+                    {{ csrf() }}
+                    <input type="hidden" name="amount" value="{{ amount }}">
+                    <div class="fields">
+                        <label>Phương thức thanh toán<select name="method" required>
+                            <option value="">Chọn phương thức</option>
+                            {% for key, label in payment_methods.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+                        </select></label>
+                    </div>
+                    <div class="form-actions payment-actions">
+                        <a class="button quiet" href="{{ back_url }}">{{ icon('back') }} Quay lại</a>
+                        {% if checking_out %}
+                            <button class="button quiet" type="submit" formaction="{{ status_url }}" formnovalidate name="status" value="checked_out">Trả phòng, thu sau</button>
+                        {% endif %}
+                        <button class="button primary" type="submit">{{ icon('check') }} {{ 'Ghi nhận và trả phòng' if checking_out else 'Ghi nhận thanh toán' }}</button>
+                    </div>
+                </form>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}
