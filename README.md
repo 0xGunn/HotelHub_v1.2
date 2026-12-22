@@ -5,7 +5,7 @@ Website quản lý đặt phòng khách sạn dành cho lễ tân, chạy trên 
 - **Đăng nhập** dùng tài khoản lễ tân để truy cập các trang quản lý.
 - **Tổng quan** hiển thị tình trạng phòng, lượt nhận và lượt trả trong ngày.
 - **Phòng và khách hàng** cho phép thêm, sửa phòng và hồ sơ khách. Có thể tìm khách bằng tên hoặc số điện thoại.
-- **Đặt phòng** tìm phòng trống theo ngày, tạo hoặc sửa đơn, nhận phòng, trả phòng và hủy đơn.
+- **Đặt phòng** tìm nhanh đơn theo mã, tên khách hoặc số điện thoại. Lễ tân có thể tìm phòng trống, tạo hoặc sửa đơn, nhận phòng, trả phòng và hủy đơn.
 - **Báo cáo** thống kê theo khoảng ngày, hiển thị hai biểu đồ Matplotlib và xuất CSV.
 
 ## Chạy trên Windows

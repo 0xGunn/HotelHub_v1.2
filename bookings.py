@@ -1,3 +1,4 @@
+import re
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -16,13 +17,16 @@ TRANSITIONS = {
     "checked_in": {"checked_out"},
 }
 
-BOOKING_DETAILS = """
-    SELECT b.*, r.number, g.name AS guest_name,
-           DATEDIFF(b.check_out, b.check_in) * b.nightly_rate AS total
+BOOKING_TABLES = """
     FROM bookings b
     JOIN rooms r ON r.id = b.room_id
     JOIN guests g ON g.id = b.guest_id
 """
+
+BOOKING_DETAILS = """
+    SELECT b.*, r.number, g.name AS guest_name,
+           DATEDIFF(b.check_out, b.check_in) * b.nightly_rate AS total
+""" + BOOKING_TABLES
 
 # Hai lịch liền nhau được phép dùng cùng phòng trong ngày giao nhau.
 OVERLAP = "b.check_in < %s AND b.check_out > %s AND b.status <> 'cancelled'"
@@ -30,6 +34,25 @@ OVERLAP = "b.check_in < %s AND b.check_out > %s AND b.status <> 'cancelled'"
 
 def hotel_today():
     return datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).date()
+
+
+def booking_filters(status, search):
+    filters = []
+    params = []
+    if status:
+        filters.append("b.status = %s")
+        params.append(status)
+    if search:
+        code = re.fullmatch(r"(?:hh-)?([0-9]{1,10})", search, re.IGNORECASE)
+        booking_id = int(code[1]) if code else None
+        name_pattern = "%" + search.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
+        digits = re.sub(r"[+().\s-]", "", search)
+        phone = digits if re.fullmatch(r"[0-9]+", digits) else None
+        filters.append("""(b.id = %s OR g.name LIKE %s ESCAPE '!' OR LOCATE(%s, g.phone) > 0
+                           OR LOCATE(%s, REGEXP_REPLACE(g.phone, '[^0-9]', '')) > 0)""")
+        params.extend((booking_id, name_pattern, search, phone))
+    where = " WHERE " + " AND ".join(filters) if filters else ""
+    return where, params
 
 
 def stay_dates(data, today):

@@ -10,8 +10,8 @@ from pymysql.err import IntegrityError
 
 from auth import auth, create_admin
 from bookings import (
-    BOOKING_DETAILS, STATUSES, available_rooms, change_status, create_booking,
-    edit_booking, hotel_today, rooms_today, stay_dates,
+    BOOKING_DETAILS, BOOKING_TABLES, STATUSES, available_rooms, booking_filters,
+    change_status, create_booking, edit_booking, hotel_today, rooms_today, stay_dates,
 )
 from db import close_db, execute, fetch_all, fetch_one, get_db
 from reports import build_report, render_chart
@@ -185,17 +185,25 @@ def guest_form(guest_id=None):
     return render_template("guest_form.html", guest=guest, guest_id=guest_id)
 
 
+def booking_list_args():
+    status = request.args.get("status")
+    return {
+        "status": status if status in STATUSES else None,
+        "q": request.args.get("q", "").strip()[:100] or None,
+        "page": request.args.get("page", type=int),
+    }
+
+
 @app.get("/bookings")
 def booking_list():
-    status = request.args.get("status", "")
-    status = status if status in STATUSES else ""
-    where = " WHERE b.status = %s" if status else ""
-    params = (status,) if status else ()
-    total = fetch_one("SELECT COUNT(*) AS total FROM bookings b" + where, params)["total"]
+    args = booking_list_args()
+    status, search = args["status"], args["q"]
+    where, params = booking_filters(status, search)
+    total = fetch_one("SELECT COUNT(*) AS total" + BOOKING_TABLES + where, params)["total"]
 
     per_page = 10
     page_count = max(1, (total + per_page - 1) // per_page)
-    requested_page = request.args.get("page", 1, type=int)
+    requested_page = args["page"] or 1
     page = min(max(requested_page, 1), page_count)
     offset = (page - 1) * per_page
     bookings = fetch_all(
@@ -203,16 +211,9 @@ def booking_list():
         (*params, per_page, offset),
     )
     return render_template(
-        "bookings.html", bookings=bookings, status=status, today=hotel_today(),
+        "bookings.html", bookings=bookings, status=status, search=search, today=hotel_today(),
         page=page, page_count=page_count, offset=offset, total=total,
     )
-
-
-def booking_list_args():
-    return {
-        "status": request.args.get("status") or None,
-        "page": request.args.get("page", type=int),
-    }
 
 
 @app.route("/bookings/new", methods=["GET", "POST"])
