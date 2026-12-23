@@ -20,6 +20,7 @@ def require_login():
     if request.endpoint in {None, "static"}:
         return
 
+    # Session lưu ID sau khi đăng nhập. Flask tra lại tài khoản để dùng trong yêu cầu hiện tại.
     user_id = session.get("user_id")
     g.user = None
     if user_id is not None:
@@ -58,7 +59,7 @@ def login():
                 flash("Hãy tạo tài khoản lễ tân bằng lệnh create-admin trước khi đăng nhập.", "error")
                 return render_template("login.html", username=username), 503
 
-            # Dùng cùng phép kiểm tra mật khẩu kể cả khi không tìm thấy tài khoản.
+            # Dùng mã băm mẫu cho tên chưa tồn tại để giảm chênh lệch thời gian phản hồi.
             password_hash = user["password_hash"] if user else UNKNOWN_USER_HASH
             if check_password_hash(password_hash, password) and user:
                 session.clear()
@@ -91,6 +92,7 @@ def create_admin(username):
     # Có thể chạy trên volume đã được tạo trước khi có tính năng đăng nhập.
     execute(Path(__file__).with_name("auth.sql").read_text(encoding="utf-8"))
     try:
+        # MySQL lưu kết quả băm. Khi đăng nhập, Werkzeug kiểm tra mật khẩu dựa trên giá trị này.
         execute(
             "INSERT INTO users (username, password_hash) VALUES (%s, %s)",
             (username, generate_password_hash(password)),

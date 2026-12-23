@@ -31,6 +31,7 @@ app.config.update(
     TRUSTED_HOSTS=["localhost", "127.0.0.1", "[::1]"],
 )
 app.register_blueprint(auth)
+# Flask-WTF kiểm tra mã CSRF của các biểu mẫu gửi bằng POST.
 CSRFProtect(app)
 app.teardown_appcontext(close_db)
 app.cli.command("seed")(seed_demo)
@@ -188,6 +189,7 @@ def guest_form(guest_id=None):
 
 
 def booking_list_args():
+    # Giữ từ khóa, trạng thái và số trang khi quay lại danh sách sau khi xử lý đơn.
     status = request.args.get("status")
     return {
         "status": status if status in STATUSES else None,
@@ -201,6 +203,7 @@ def booking_list():
     args = booking_list_args()
     status, search = args["status"], args["q"]
     where, params = booking_filters(status, search)
+    # Đếm và lấy dữ liệu với cùng điều kiện lọc để phân trang đúng kết quả.
     total = fetch_one("SELECT COUNT(*) AS total" + BOOKING_TABLES + where, params)["total"]
 
     per_page = 10
@@ -221,6 +224,7 @@ def booking_list():
 @app.route("/bookings/new", methods=["GET", "POST"])
 @app.route("/bookings/<int:booking_id>/edit", methods=["GET", "POST"])
 def booking_form(booking_id=None):
+    # Tạo và sửa đơn dùng chung biểu mẫu. Có mã đơn thì lấy dữ liệu cũ để điền sẵn.
     booking = None
     list_args = booking_list_args()
     back_url = url_for("booking_list", **list_args)
@@ -234,6 +238,7 @@ def booking_form(booking_id=None):
 
     today = hotel_today()
     is_post = request.method == "POST"
+    # POST lấy ngày trực tiếp từ biểu mẫu. GET dùng ngày trên URL khi tìm phòng.
     data = request.form if is_post else request.args
     saved_guest = data.get("guest_id", type=int)
     saved_room = data.get("room_id", type=int)
@@ -251,6 +256,7 @@ def booking_form(booking_id=None):
         stay = stay_dates(data, today)
         if is_post:
             if data.get("intent") == "search":
+                # Chuyển sang GET để tải danh sách phòng trống trước bước lưu đơn.
                 return redirect(url_for(
                     "booking_form", booking_id=booking_id,
                     check_in=stay[0].isoformat(), check_out=stay[1].isoformat(),

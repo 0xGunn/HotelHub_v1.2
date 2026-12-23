@@ -5,6 +5,7 @@ from flask import g
 
 
 def get_db():
+    # Flask g giữ một kết nối trong suốt yêu cầu để các lệnh dùng chung giao dịch.
     if "db" not in g:
         g.db = pymysql.connect(
             host="127.0.0.1",
@@ -15,6 +16,7 @@ def get_db():
             charset="utf8mb4",
             cursorclass=pymysql.cursors.DictCursor,
             connect_timeout=5,
+            # Mỗi lần đọc thấy dữ liệu mà giao dịch khác đã commit trước câu lệnh đó.
             init_command="SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED",
         )
     return g.db
@@ -28,6 +30,7 @@ def close_db(_error=None):
 
 def fetch_all(sql, params=()):
     with get_db().cursor() as cursor:
+        # Truyền giá trị qua params để PyMySQL xử lý dữ liệu đầu vào của câu SQL.
         cursor.execute(sql, params)
         return cursor.fetchall()
 

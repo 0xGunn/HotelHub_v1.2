@@ -12,6 +12,7 @@ STATUSES = {
     "cancelled": "Đã hủy",
 }
 
+# Mỗi trạng thái chỉ cho phép các thao tác được liệt kê trong bảng này.
 TRANSITIONS = {
     "confirmed": {"checked_in", "cancelled"},
     "checked_in": {"checked_out"},
@@ -30,7 +31,7 @@ BOOKING_DETAILS = """
            p.amount AS paid_amount, p.method AS payment_method, p.paid_on
 """ + BOOKING_TABLES
 
-# Hai lịch liền nhau được phép dùng cùng phòng trong ngày giao nhau.
+# Ngày trả phòng là mốc kết thúc. Khách cũ trả ngày 22 thì khách mới có thể nhận ngày 22.
 OVERLAP = "b.check_in < %s AND b.check_out > %s AND b.status <> 'cancelled'"
 
 
@@ -45,8 +46,10 @@ def booking_filters(status, search):
         filters.append("b.status = %s")
         params.append(status)
     if search:
+        # Đổi mã hiển thị như HH-0027 về ID số trước khi tìm trong MySQL.
         code = re.fullmatch(r"(?:hh-)?([0-9]{1,10})", search, re.IGNORECASE)
         booking_id = int(code[1]) if code else None
+        # Giữ nguyên ký tự đặc biệt trong tên và bỏ dấu phân cách khi so số điện thoại.
         name_pattern = "%" + search.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
         digits = re.sub(r"[+().\s-]", "", search)
         phone = digits if re.fullmatch(r"[0-9]+", digits) else None
@@ -73,6 +76,7 @@ def stay_dates(data, today):
 def overlap_filter(start, end, booking_id=None):
     if booking_id is None:
         return OVERLAP, (end, start)
+    # Khi sửa đơn, bỏ qua lịch của chính đơn đó để có thể giữ nguyên phòng.
     return OVERLAP + " AND b.id <> %s", (end, start, booking_id)
 
 
@@ -112,12 +116,13 @@ def require_room_available(room_id, start, end, booking_id=None):
 
 
 def create_booking(room_id, guest_id, start, end):
-    # Khóa hàng phòng cho đến khi commit để hai yêu cầu cùng phòng chạy lần lượt.
+    # Khóa phòng trước khi kiểm tra trùng lịch và giữ khóa đến khi lưu xong.
     room = lock_room(room_id)
     if not fetch_one("SELECT id FROM guests WHERE id = %s", (guest_id,)):
         raise ValueError("Hãy chọn một khách hàng.")
     require_room_available(room_id, start, end)
 
+    # Chép giá hiện tại vào đơn để bảng giá thay đổi sau này vẫn giữ được giá đã chốt.
     booking_id = execute(
         """INSERT INTO bookings (room_id, guest_id, check_in, check_out, nightly_rate)
            VALUES (%s, %s, %s, %s, %s)""",
@@ -134,10 +139,11 @@ def edit_booking(booking_id, room_id, start, end):
     if room_id is None:
         raise ValueError("Hãy chọn một phòng.")
 
-    # Khóa cả phòng cũ và phòng mới theo cùng thứ tự khi đổi phòng.
+    # Khóa phòng cũ và phòng mới theo ID tăng dần để hai giao dịch dùng cùng thứ tự khóa.
     old_room_id = booking["room_id"]
     rooms = {locked_id: lock_room(locked_id) for locked_id in sorted({old_room_id, room_id})}
     require_room_available(room_id, start, end, booking_id)
+    # Giữ giá đã chốt nếu ở cùng phòng. Đổi phòng thì lấy giá của phòng mới.
     rate = booking["nightly_rate"] if room_id == old_room_id else rooms[room_id]["nightly_rate"]
     execute(
         """UPDATE bookings SET room_id = %s, check_in = %s, check_out = %s, nightly_rate = %s
@@ -170,6 +176,7 @@ def change_status(booking_id, new_status, today):
     if new_status == "checked_in":
         if not booking["check_in"] <= today < end:
             raise ValueError("Chỉ có thể nhận phòng trong kỳ lưu trú đã đặt.")
+        # Kiểm tra cả khách đang ở quá hạn để tránh nhận hai khách vào cùng phòng.
         occupied = fetch_one(
             "SELECT id FROM bookings WHERE room_id = %s AND status = 'checked_in' LIMIT 1",
             (room_id,),
